@@ -4,7 +4,6 @@ Sources remain authoritative. Document caches and immutable index generations ar
 private, rebuildable projections. Only prepare() performs transformations/embedding.
 """
 from contextlib import contextmanager
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,7 @@ from llama_index.core import Document, StorageContext, VectorStoreIndex, load_in
 from llama_index.core.ingestion import IngestionCache, IngestionPipeline
 from llama_index.retrievers.bm25 import BM25Retriever
 from team_memory.storage.objects import digest
+from team_memory.storage.portable import exclusive_lock,fsync_file,sync_dir  # sync_dir is re-exported
 
 VERSION='prepared-index/v1'
 RECORD_INDEX_UNIT='records-claims-v1'  # opt-in index unit; see record_index_spans
@@ -58,16 +58,7 @@ def load(reader,sources):
 @contextmanager
 def writer_lock(root):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
-    with (root/'prepare.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        try:yield
-        finally:fcntl.flock(lock,fcntl.LOCK_UN)
-
-
-def sync_dir(path):
-    fd=os.open(path,os.O_RDONLY)
-    try:os.fsync(fd)
-    finally:os.close(fd)
+    with (root/'prepare.lock').open('a') as lock,exclusive_lock(lock):yield
 
 
 def persist_cache(path,cache):
@@ -76,7 +67,7 @@ def persist_cache(path,cache):
     fd,tmp=tempfile.mkstemp(prefix='.pending-',dir=path.parent);os.close(fd)
     try:
         cache.persist(tmp)
-        with open(tmp,'rb') as stream:os.fsync(stream.fileno())
+        fsync_file(tmp)
         os.replace(tmp,path);sync_dir(path.parent)
     finally:
         if os.path.exists(tmp):os.unlink(tmp)
@@ -201,7 +192,7 @@ def prepare(reader,sources):
             (staging/'complete.json').write_text(json.dumps(spec,ensure_ascii=False,sort_keys=True))
             for base,dirs,files in os.walk(staging,topdown=False):
                 for name in files:
-                    with open(Path(base)/name,'rb') as stream:os.fsync(stream.fileno())
+                    fsync_file(Path(base)/name)
                 sync_dir(base)
             os.rename(staging,path);sync_dir(root)
         finally:

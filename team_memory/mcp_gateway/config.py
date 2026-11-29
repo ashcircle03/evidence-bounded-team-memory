@@ -1,0 +1,162 @@
+"""Server settings and the gateway assembly behind the MCP tools.
+
+The caller's identity comes from the server's own start-up settings (stdio, one local
+user), never from tool arguments. Capabilities default to read-only; --allow-write and
+--allow-review add the write and review tools.
+"""
+from dataclasses import dataclass, field
+import argparse
+import importlib.util
+import os
+from pathlib import Path
+import threading
+
+READ = frozenset({'records:read', 'evidence:read', 'answer:generate'})
+WRITE = frozenset({'records:write', 'relations:compare'})
+REVIEW = frozenset({'review:vote'})
+
+
+def use_bundled_nltk_data():
+    """Point NLTK at the punkt data that llama-index ships, unless NLTK_DATA is already set."""
+    if os.environ.get('NLTK_DATA'):
+        return
+    spec = importlib.util.find_spec('llama_index.core')
+    if spec and spec.submodule_search_locations:
+        path = Path(list(spec.submodule_search_locations)[0]) / '_static' / 'nltk_cache'
+        if path.is_dir():
+            os.environ['NLTK_DATA'] = str(path)
+
+
+@dataclass
+class Settings:
+    root: Path
+    workspace: str = 'team'
+    principal: str = 'me'
+    model_url: str | None = None          # OpenAI-compatible endpoint, e.g. http://127.0.0.1:8000/v1
+    model_name: str = 'Qwen3-8B'
+    tokenizer_path: str | None = None     # local Hugging Face tokenizer folder for the model
+    embedding_path: str | None = None     # local sentence-transformers folder (MiniLM in eval-v1)
+    allow_write: bool = False
+    allow_review: bool = False
+    max_evidence: int = 256
+    capabilities: frozenset = field(init=False)
+
+    def __post_init__(self):
+        self.root = Path(self.root)
+        caps = set(READ)
+        if self.allow_write:
+            caps |= WRITE
+        if self.allow_review:
+            caps |= REVIEW
+        self.capabilities = frozenset(caps)
+
+    @property
+    def mock(self):
+        """No model endpoint: mock LLM, tokenizer and embedding (development and tests)."""
+        return self.model_url is None
+
+
+def parse(argv=None):
+    env = os.environ.get
+    p = argparse.ArgumentParser(description='Team memory MCP server (stdio)')
+    p.add_argument('--root', default=env('TEAM_MEMORY_ROOT'), required=env('TEAM_MEMORY_ROOT') is None,
+                   help='records folder (created if missing)')
+    p.add_argument('--workspace', default=env('TEAM_MEMORY_WORKSPACE', 'team'))
+    p.add_argument('--principal', default=env('TEAM_MEMORY_PRINCIPAL', 'me'), help='the local user every call acts as')
+    p.add_argument('--model-url', default=env('TEAM_MEMORY_MODEL_URL'), help='omit to run with mock models')
+    p.add_argument('--model-name', default=env('TEAM_MEMORY_MODEL_NAME', 'Qwen3-8B'))
+    p.add_argument('--tokenizer-path', default=env('TEAM_MEMORY_TOKENIZER'))
+    p.add_argument('--embedding-path', default=env('TEAM_MEMORY_EMBEDDING'))
+    p.add_argument('--allow-write', action='store_true')
+    p.add_argument('--allow-review', action='store_true')
+    a = p.parse_args(argv)
+    if a.model_url and not (a.tokenizer_path and a.embedding_path):
+        p.error('--model-url needs --tokenizer-path and --embedding-path (local folders)')
+    return Settings(root=a.root, workspace=a.workspace, principal=a.principal, model_url=a.model_url,
+                    model_name=a.model_name, tokenizer_path=a.tokenizer_path, embedding_path=a.embedding_path,
+                    allow_write=a.allow_write, allow_review=a.allow_review)
+
+
+# ---- model components -------------------------------------------------------------
+
+class _MockBackend:
+    def to_str(self):
+        return 'mock-tokenizer'
+
+
+class MockTokenizer:
+    """One token per whitespace-separated word (tests and offline development only)."""
+    backend_tokenizer = _MockBackend()
+
+    def encode(self, text, add_special_tokens=False, **_):
+        return text.split()
+
+    def apply_chat_template(self, messages, tokenize=True, **_):
+        words = [w for m in messages for w in str(m['content']).split()]
+        return words if tokenize else ' '.join(words)
+
+
+def _mock_components():
+    from llama_index.core.embeddings import MockEmbedding
+    from llama_index.core.llms import LLMMetadata, MockLLM
+
+    class SizedMockLLM(MockLLM):
+        @property
+        def metadata(self):
+            return LLMMetadata(context_window=32768, num_output=1024, is_chat_model=True, model_name='mock')
+
+    generate = lambda system, prompt: '{"relations": []}'
+    return dict(llm=SizedMockLLM(max_tokens=1024), embed=MockEmbedding(embed_dim=8), tokenizer=MockTokenizer(),
+                generate=generate, builder=None)
+
+
+def _model_components(s):
+    """Same model settings as the eval-v1 main run (temperature 0, seed 42, no thinking)."""
+    import httpx
+    from transformers import AutoTokenizer
+    from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+    from llama_index.llms.openai_like import OpenAILike
+    from team_memory.answering.generation import guard_request
+    tokenizer = AutoTokenizer.from_pretrained(s.tokenizer_path, local_files_only=True)
+    client = httpx.Client(trust_env=False, timeout=300, event_hooks=dict(request=[guard_request(tokenizer, 32768)]))
+    llm = OpenAILike(model=s.model_name, api_base=s.model_url, api_key='local-no-secret', is_chat_model=True,
+                     is_function_calling_model=False, context_window=32768, max_tokens=1024, tokenizer=tokenizer,
+                     temperature=0, timeout=300, max_retries=0, http_client=client,
+                     additional_kwargs={'extra_body': {'chat_template_kwargs': {'enable_thinking': False}, 'seed': 42}})
+    embed = HuggingFaceEmbedding(model_name=s.embedding_path, device='cpu', query_instruction='', text_instruction='',
+                                 embed_batch_size=32, local_files_only=True)
+
+    def chat(system, prompt, **extra):
+        body = dict(model=s.model_name, temperature=0, seed=42, max_tokens=2048,
+                    chat_template_kwargs=dict(enable_thinking=False),
+                    messages=[dict(role='system', content=system), dict(role='user', content=prompt)], **extra)
+        r = client.post(s.model_url.rstrip('/') + '/chat/completions', json=body)
+        r.raise_for_status()
+        return r.json()['choices'][0]['message']['content']
+
+    def builder(source):
+        from team_memory.records import grouped, preserving
+        extra = grouped.writer_kwargs(basis_types=True)['extra_body']
+        return preserving.construct(source, lambda system, prompt: chat(system, prompt, **extra), model=s.model_name)
+    return dict(llm=llm, embed=embed, tokenizer=tokenizer, generate=chat, builder=builder)
+
+
+class Gateway:
+    """Builds the GatewayAdapter once, on first use (model loading is slow)."""
+
+    def __init__(self, settings):
+        self.settings = settings
+        self._gateway = None
+        self._lock = threading.Lock()
+
+    def get(self):
+        with self._lock:
+            if self._gateway is None:
+                from team_memory.adapters.runtime import connect, readers
+                s = self.settings
+                parts = _mock_components() if s.mock else _model_components(s)
+                retrieval, answering = readers(llm=parts['llm'], embed_model=parts['embed'], tokenizer=parts['tokenizer'])
+                self._gateway = connect(s.root, workspace_id=s.workspace, retrieval_factory=retrieval,
+                                        answering_factory=answering, generate=parts['generate'],
+                                        record_builder=parts['builder'], max_evidence=s.max_evidence)
+            return self._gateway

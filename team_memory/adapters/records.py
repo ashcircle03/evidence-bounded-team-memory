@@ -11,11 +11,11 @@ stays readable, and reconcile(base) explicitly replays the other lines onto base
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime,timezone
-import fcntl
 import os
 from pathlib import Path
 
 from team_memory.storage.objects import Store,digest
+from team_memory.storage.portable import exclusive_lock,sync_dir
 from team_memory.storage.sources import SourceStore
 from team_memory.storage.verified import VerifiedObjects
 from team_memory.review import state
@@ -119,10 +119,7 @@ class RecordsAdapter(Adapter):
 
     def _sync_directories(self):
         try:
-            for path in (self.store.root/'module_commits',self.store.root):
-                fd=os.open(path,os.O_RDONLY)
-                try:os.fsync(fd)
-                finally:os.close(fd)
+            for path in (self.store.root/'module_commits',self.store.root):sync_dir(path)
         except OSError as exc:
             raise Failure('IO_FAILURE','Commit may be visible; retry the identical idempotency key to confirm durability',retryable=True) from exc
 
@@ -131,10 +128,7 @@ class RecordsAdapter(Adapter):
 
     @contextmanager
     def lock(self):
-        with (self.store.root/'.module-writer.lock').open('a') as stream:
-            fcntl.flock(stream,fcntl.LOCK_EX)
-            try:yield
-            finally:fcntl.flock(stream,fcntl.LOCK_UN)
+        with (self.store.root/'.module-writer.lock').open('a') as stream,exclusive_lock(stream):yield
 
     def _commits(self):
         commits=self._load('module_commits')

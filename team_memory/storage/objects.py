@@ -7,3 +7,5 @@ from importlib import import_module as _import_module
 import sys as _sys
 
 _sys.modules[__name__] = _import_module("team_memory.store")
+# Windows only: Store.put must close its temp file before unlinking it (no-op on POSIX).
+_import_module("team_memory.storage.portable").patch_store(_sys.modules[__name__])
