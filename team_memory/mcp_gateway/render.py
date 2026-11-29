@@ -3,6 +3,7 @@
 Citation numbers follow first use in the answer; every number maps to exactly one
 evidence item, with its source metadata and quote, so the reader can check each claim.
 """
+import re
 
 OUTCOME = {
     'answered': '답변', 'conditional': '조건별 답변', 'conflict': '기록 충돌',
@@ -13,10 +14,25 @@ STATUS = {'informational': '참고', 'pending': '검토 대기', 'approved': '�
 KIND = {'coexist': '공존', 'conflict': '충돌', 'correction': '정정', 'reconsider': '재검토'}
 
 
+INLINE_CITATION = re.compile(r'\s*\[\s*\d+(?:\s*[,;]\s*\d+)*\s*\]')
+
+
+def review_state(quote):
+    """'snapshot=..; proposal=..; kind=correction; status=pending; ...' -> readable line."""
+    f = dict(part.split('=', 1) for part in quote.split('; ') if '=' in part)
+    if 'proposal' not in f:
+        return quote
+    line = f'{KIND.get(f.get("kind"), f.get("kind", "?"))} 제안 {f["proposal"][:8]}: {STATUS.get(f.get("status"), f.get("status", "?"))}'
+    if f.get('reviewer'):
+        line += f' (검토자 {f["reviewer"]})'
+    if f.get('decided_at') not in (None, 'unknown', 'None'):
+        line += f', 결정 {f["decided_at"][:10]}'
+    return line
+
+
 def evidence_line(number, e):
     if e['kind'] == 'review_state':
-        st = e.get('state_record') or {}
-        return f'[{number}] 검토 상태 (제안 {st.get("proposal_id", "?")[:8]}): {e["quote"]}'
+        return f'[{number}] 검토 상태 — {review_state(e["quote"])}'
     meta = ', '.join(x for x in (e.get('speaker'), (e.get('observed_at') or '')[:10], e.get('location')) if x)
     cond = f'  (조건: {"; ".join(e["conditions"])})' if e.get('conditions') else ''
     return f'[{number}] {meta}: "{e["quote"]}"{cond}  — source {str(e.get("source_id"))[:12]}'
@@ -30,7 +46,9 @@ def answer(data):
     for c in ans['claims']:
         refs = ''.join(f'[{numbers.setdefault(i, len(numbers) + 1)}]' for i in c['evidence_ids'] if i in evidence)
         cond = f' (조건: {"; ".join(c["conditions"])})' if c.get('conditions') else ''
-        lines.append(f'- {c["text"]}{cond} {refs}'.rstrip())
+        # The model's own [n] markers number the reader's packet; show only ours, which match the list below.
+        body = INLINE_CITATION.sub('', c['text']).strip()
+        lines.append(f'- {body}{cond} {refs}'.rstrip())
     if ans.get('reason'):
         lines.append(f'사유: {ans["reason"]}')
     if numbers:

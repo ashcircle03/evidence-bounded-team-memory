@@ -64,6 +64,9 @@ def build_server(settings):
         """
         query = dict(text=question, time_scope='current', as_of=None, conditions=conditions or [])
         result = call(gateway.get(), 'gateway.ask', dict(query=query, snapshot_id=None), 'ask')
+        if result['data']['answer']['outcome'] == 'abstained':
+            # The outcome line and reason already say the claims lacked citations.
+            result = dict(result, errors=[e for e in result['errors'] if e['code'] != 'UNSUPPORTED_CLAIM'])
         return render.answer(result['data']) + notes(result)
 
     @mcp.tool(annotations=read_only)

@@ -34,6 +34,7 @@ class Settings:
     principal: str = 'me'
     model_url: str | None = None          # OpenAI-compatible endpoint, e.g. http://127.0.0.1:8000/v1
     model_name: str = 'Qwen3-8B'
+    model_key: str = 'local-no-secret'    # vLLM --api-key; read from the environment, not the command line
     tokenizer_path: str | None = None     # local Hugging Face tokenizer folder for the model
     embedding_path: str | None = None     # local sentence-transformers folder (MiniLM in eval-v1)
     allow_write: bool = False
@@ -56,6 +57,15 @@ class Settings:
         return self.model_url is None
 
 
+def _model_key():
+    """TEAM_MEMORY_MODEL_KEY, or the first line of the file named by TEAM_MEMORY_MODEL_KEY_FILE."""
+    key = os.environ.get('TEAM_MEMORY_MODEL_KEY')
+    path = os.environ.get('TEAM_MEMORY_MODEL_KEY_FILE')
+    if not key and path and Path(path).is_file():
+        key = Path(path).read_text(encoding='utf-8').strip().splitlines()[0]
+    return key or 'local-no-secret'
+
+
 def parse(argv=None):
     env = os.environ.get
     p = argparse.ArgumentParser(description='Team memory MCP server (stdio)')
@@ -73,7 +83,7 @@ def parse(argv=None):
     if a.model_url and not (a.tokenizer_path and a.embedding_path):
         p.error('--model-url needs --tokenizer-path and --embedding-path (local folders)')
     return Settings(root=a.root, workspace=a.workspace, principal=a.principal, model_url=a.model_url,
-                    model_name=a.model_name, tokenizer_path=a.tokenizer_path, embedding_path=a.embedding_path,
+                    model_name=a.model_name, model_key=_model_key(), tokenizer_path=a.tokenizer_path, embedding_path=a.embedding_path,
                     allow_write=a.allow_write, allow_review=a.allow_review)
 
 
@@ -118,8 +128,9 @@ def _model_components(s):
     from llama_index.llms.openai_like import OpenAILike
     from team_memory.answering.generation import guard_request
     tokenizer = AutoTokenizer.from_pretrained(s.tokenizer_path, local_files_only=True)
-    client = httpx.Client(trust_env=False, timeout=300, event_hooks=dict(request=[guard_request(tokenizer, 32768)]))
-    llm = OpenAILike(model=s.model_name, api_base=s.model_url, api_key='local-no-secret', is_chat_model=True,
+    client = httpx.Client(trust_env=False, timeout=300, event_hooks=dict(request=[guard_request(tokenizer, 32768)]),
+                          headers={'Authorization': f'Bearer {s.model_key}'})
+    llm = OpenAILike(model=s.model_name, api_base=s.model_url, api_key=s.model_key, is_chat_model=True,
                      is_function_calling_model=False, context_window=32768, max_tokens=1024, tokenizer=tokenizer,
                      temperature=0, timeout=300, max_retries=0, http_client=client,
                      additional_kwargs={'extra_body': {'chat_template_kwargs': {'enable_thinking': False}, 'seed': 42}})
