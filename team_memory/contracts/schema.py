@@ -159,7 +159,9 @@ def build_schema():
     results = {
         "record.append": ref("receipt"), "proposal.submit": ref("receipt"),
         "review.apply": ref("receipt"), "snapshot.get": ref("snapshot"),
-        "relations.compare": obj(snapshot_id=S, candidates=arr(ref("candidate"))),
+        "relations.compare": obj(snapshot_id=S, candidates=arr(ref("candidate")),
+                                 judgments=arr(obj(pair_id=S, kind=enum("conflict", "coexist", "unrelated"), reason=S,
+                                                   previous=arr(ref("span")), incoming=arr(ref("span"))))),
         "history.search": obj(snapshot_id=S, candidates=arr(ref("span"))),
         "evidence.prepare": obj(snapshot_id=S,index_key=S,source_count=N,prepared_documents=N,reused_documents=N),
         "evidence.retrieve": ref("bundle"), "answer.generate": ref("answer"),

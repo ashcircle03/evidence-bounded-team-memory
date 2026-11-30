@@ -1,0 +1,127 @@
+"""Classify one fixed pair, with source-local evidence and grounded rechecks."""
+import json
+import re
+
+from . import relation_prompts as prompts
+
+SIDES = (('previous', 'earlier'), ('incoming', 'incoming'))
+LABELS = ('conflict', 'coexist', 'unrelated')
+REFERENCE = re.compile(r'^(?:(?:on|in|at|during|under|after|before|for|from|with|within|outside)\s+)?(?:it|its|they|their|there|then|this|that|these|those|such|the same|the former|the latter)\b', re.I)
+DECISION = re.compile(r'\b(?:plan|decid\w*|postpon\w*|reject\w*|withheld|suspend\w*|disabled)\b', re.I)
+CAUSE = re.compile(r'\b(?:because|due to|on account of|the reason|in order to)\b', re.I)
+
+
+def unique_fields(items):
+    fields = dict(items)
+    if len(fields) != len(items):
+        raise ValueError('Duplicate JSON field')
+    return fields
+
+
+def object_response(generate, prompt, body):
+    raw = generate(prompt, json.dumps(body, ensure_ascii=False)).strip()
+    if raw.startswith('```'):
+        raw = raw.partition('\n')[2].rsplit('```', 1)[0]
+    obj = json.loads(raw, object_pairs_hook=unique_fields)
+    if not isinstance(obj, dict):
+        raise ValueError('Expected a JSON object')
+    return obj
+
+
+def local_inputs(pair, documents):
+    plain = {'pairs': [pair]}
+    full = {}
+    antecedents = {}
+    needs_rationale = False
+    for side, env in SIDES:
+        sentences = documents[side]
+        numbered = [dict(id=i, text=t) for i, t in enumerate(sentences)]
+        full[env] = {'source': {'sentences': numbered}}
+        quote = pair[side]['quote']
+        anchors = [i for i, text in enumerate(sentences) if quote in text]
+        if len(anchors) == 1 and DECISION.search(quote) and not CAUSE.search(quote):
+            i = anchors[0]
+            needs_rationale |= any(CAUSE.search(sentences[j]) for j in (i-1, i+1) if 0 <= j < len(sentences))
+        if REFERENCE.search(quote) and sentences.count(quote) == 1:
+            i = sentences.index(quote)
+            if i:
+                antecedents[env] = numbered[i-1]
+    full.update(plain)
+    if needs_rationale:
+        antecedents.clear()
+    first = full if needs_rationale else plain
+    enhanced = dict(first)
+    for env, sentence in antecedents.items():
+        if env not in enhanced:
+            enhanced[env] = {'source': {'sentences': [sentence]}}
+    return first, enhanced, antecedents
+
+
+def grounded(obj, body, stage):
+    conflict = stage == prompts.CONFLICT
+    parts = ('quote', 'scope', 'context') if conflict else ('subject', 'attribute', 'quote')
+    if stage == prompts.CONTEXT_LINK:
+        parts += ('context',)
+    keys = {f'{side}_{part}' for side, _ in SIDES for part in parts}
+    if set(obj) != keys | {'reason', 'finding'}:
+        return False
+    if any(not isinstance(v, str) or not (v.strip() or k.endswith('_context') and v == '') for k, v in obj.items()):
+        return False
+    for side, env in SIDES:
+        if obj[side+'_quote'] not in body['pairs'][0][side]['quote']:
+            return False
+        excerpt = obj.get(side+'_context')
+        sentences = body.get(env, {}).get('source', {}).get('sentences', [])
+        if excerpt and not any((excerpt == s['text'] if conflict else excerpt in s['text']) for s in sentences):
+            return False
+    return True
+
+
+def classify(generate, pair, documents, *, full_context=None):
+    first, enhanced, antecedents = local_inputs(pair, documents)
+    if 'earlier' in first and full_context is not None:
+        first = enhanced = full_context(first)
+    obj = object_response(generate, prompts.FIRST, first)
+    rows = obj.get('relations')
+    if set(obj) != {'relations'} or not isinstance(rows, list) or len(rows) != 1:
+        raise ValueError('Expected exactly one result for the supplied claim pair')
+    row = rows[0]
+    if (not isinstance(row, dict) or set(row) != {'pair_id', 'kind', 'reason'}
+            or row['pair_id'] != pair['pair_id'] or row['kind'] not in LABELS
+            or not isinstance(row['reason'], str) or not row['reason'].strip()):
+        raise ValueError('Invalid claim-pair result')
+
+    def recheck(stage, body):
+        try:
+            return object_response(generate, stage, body)
+        except (TypeError, AttributeError, ValueError):
+            return {}
+
+    def changed(kind, obj):
+        return dict(pair_id=row['pair_id'], kind=kind, reason=obj['reason'])
+
+    if row['kind'] == 'conflict':
+        found = recheck(prompts.CONFLICT, enhanced)
+        if grounded(found, enhanced, prompts.CONFLICT) and found['finding'] in ('restatement', 'distinct_conditions', 'decision_premise'):
+            return changed('coexist', found)
+    if row['kind'] == 'coexist':
+        link = recheck(prompts.LINK, first)
+        if set(link) == {'linked', 'reason'} and link['linked'] == 'no' and isinstance(link['reason'], str) and link['reason'].strip():
+            found = recheck(prompts.CONFIRM, enhanced)
+            if grounded(found, enhanced, prompts.CONFIRM) and found['finding'] == 'unlinked':
+                return changed('unrelated', found)
+        for side, env in SIDES:
+            if env not in antecedents:
+                continue
+            assertion = pair[side]['quote']
+            preceding = antecedents[env]['text']
+            ref = recheck(prompts.REFERENCE, dict(preceding=preceding, assertion=assertion))
+            if (set(ref) == {'expression', 'antecedent', 'status'} and ref['status'] == 'resolved'
+                    and all(isinstance(ref[k], str) and ref[k].strip() and ref[k] in source
+                            for k, source in [('expression', assertion), ('antecedent', preceding)])):
+                enhanced[env]['reference_resolution'] = {k: ref[k] for k in ('expression', 'antecedent')}
+        if antecedents:
+            found = recheck(prompts.CONTEXT_LINK, enhanced)
+            if grounded(found, enhanced, prompts.CONTEXT_LINK) and found['finding'] == 'unlinked':
+                return changed('unrelated', found)
+    return row
