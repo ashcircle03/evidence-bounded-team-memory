@@ -261,16 +261,24 @@ def validate_exchange(request, response):
         require(data["snapshot_id"] == snapshot["id"], "comparison uses wrong snapshot")
         require(payload['incoming_source_id'] in sources(snapshot), "unknown incoming source")
         require(all(s in sources(snapshot) for s in payload['history_source_ids']), "unknown history source")
-        if response['status'] == 'partial':
-            require(bool(data['candidates']), 'partial comparison must preserve a usable candidate')
-        for candidate in data["candidates"]:
-            check_candidate(candidate, snapshot)
-            if 'comparison_snapshot_id' in candidate:
-                require(candidate['comparison_snapshot_id']==snapshot['id'] and candidate['history_source_ids']==payload['history_source_ids'],
-                        'Comparison provenance differs from the requested context')
-            require(candidate['previous']['source_id'] in payload['history_source_ids'] and
-                    candidate['incoming']['source_id'] == payload['incoming_source_id'],
-                    "candidate outside requested comparison pairs")
+        from .relation_pairs import claim_parts, comparison_pairs, proposal_for
+        expected = {pair['pair_id']: pair for pair, _ in comparison_pairs(payload)}
+        rows = data['judgments']
+        ids = [row['pair_id'] for row in rows]
+        require(len(set(ids)) == len(ids) and set(ids) <= expected.keys(), 'Unknown or duplicate pair')
+        for row in rows:
+            for side in ('previous', 'incoming'):
+                require(row[side] == claim_parts(expected[row['pair_id']], side), 'Changed claim anchor')
+        missing = expected.keys() - set(ids)
+        if response['status'] == 'ok':
+            require(not missing, 'Missing claim-pair result')
+        else:
+            require(bool(rows), 'Partial comparison requires a valid judgment')
+            failed = {e['item_id'] for e in response['errors'] if e['code'] in ('MODEL_OUTPUT_INVALID', 'MODEL_TIMEOUT')}
+            require(failed == missing, 'Unaccounted claim-pair failure')
+        proposals = [proposal_for(row, expected[row['pair_id']], payload)
+                     for row in rows if row['kind'] != 'unrelated']
+        require(data['candidates'] == proposals, 'Proposal differs from claim-pair judgment')
     elif operation == "history.search":
         snapshot = payload["snapshot"]
         available = sources(snapshot)
