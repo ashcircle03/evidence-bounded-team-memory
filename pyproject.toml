@@ -29,6 +29,7 @@ include = ["team_memory*"]
 team_memory = ["workbench.html", "contracts/*.json", "_vendor/**/*.json", "_vendor/**/*.md", "_vendor/**/*.txt", "_vendor/**/LICENSE", "_vendor/**/NOTICE"]
 
 [tool.setuptools.dynamic.optional-dependencies]
+mcp = {file = ["requirements-mcp.txt"]}
 contracts = {file = ["requirements-contracts.txt"]}
 reference = {file = ["requirements-reference.txt"]}
 dev = {file = ["requirements-dev.txt"]}

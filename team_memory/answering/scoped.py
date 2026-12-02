@@ -1,5 +1,6 @@
 """Generate answer alternatives with their original witnesses in one model call."""
 import json
+import re
 
 from llama_index.core.llms import ChatMessage
 from pydantic import BaseModel, Field
@@ -58,7 +59,7 @@ class ConditionAnswers(BaseModel):
     claims: list[ConditionAnswer]
 
 
-def generate_scoped(llm, query, evidence):
+def generate_scoped(llm, query, evidence, *, preserve_quotes=False):
     decision = _compare(llm, query, evidence)
     if not decision.claims:
         return decision
@@ -66,12 +67,23 @@ def generate_scoped(llm, query, evidence):
     selected = list(dict.fromkeys(item.evidence_id for item in decision.claims))
     if any(key not in sources for key in selected):
         raise ValueError('Unknown evidence ID in comparison')
+    quotes = {key: [] for key in selected}
+    if preserve_quotes:
+        for claim in decision.claims:
+            if not claim.substring_quote or any(not q.strip() or q not in sources[claim.evidence_id]['quote']
+                                               for q in claim.substring_quote):
+                raise ValueError('Comparison needs literal evidence for each answer')
+            quotes[claim.evidence_id].extend(claim.substring_quote)
     prompt = """Write the public answer to the question, one declarative answer per supplied evidence ID.
 Each answer applies only to that record: identify its condition and state the requested result.
 Use the original passage as evidence. The comparison is context for writing; its outcome is already set.
 Use the language of the question. Return JSON matching the schema below."""
     passages = [model_passage(sources[key], ('id', 'conditions', 'quote', 'speaker', 'observed_at', 'kind'))
                 for key in selected]
+    if preserve_quotes:
+        prompt += '\nUse the selected literal quotes for the value, matching the subject, property and conditions.'
+        for passage in passages:
+            passage['selected_quotes'] = quotes[passage['id']]
     packet = dict(query=query, evidence=passages, comparison=decision.comparison,
                   same_answer=decision.same_answer)
     messages = [ChatMessage(role='system', content=prompt+'\n'+json.dumps(ConditionAnswers.model_json_schema())),
@@ -80,8 +92,13 @@ Use the language of the question. Return JSON matching the schema below."""
     answers = ConditionAnswers.model_validate_json(raw).claims
     if sorted(row.evidence_id for row in answers) != sorted(selected):
         raise ValueError('Answer must cover each selected evidence ID once')
+    if preserve_quotes:
+        for row in answers:
+            anchor = ' '.join(quotes[row.evidence_id] + list(sources[row.evidence_id]['conditions']))
+            if set(re.findall(r'\d+', row.answer)) - set(re.findall(r'\d+', anchor)):
+                raise ValueError('Written value is missing from the selected quotes and conditions')
     claims = [CitedFact(fact=row.answer, evidence_id=row.evidence_id,
-                        substring_quote=[sources[row.evidence_id]['quote']]) for row in answers]
+                        substring_quote=quotes[row.evidence_id] if preserve_quotes else [sources[row.evidence_id]['quote']]) for row in answers]
     return decision.model_copy(update={'claims': claims})
 
 

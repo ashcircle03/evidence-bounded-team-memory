@@ -134,7 +134,73 @@ def claim_scopes(claims, views):
     return scopes
 
 
-def claims_from_result(answer, bundle, witnesses, views, result, errors):
+def reviewed_abstention(raw, result, spans):
+    """Only promote a whole-answer refusal corroborated by the draft's own reviews."""
+    judgments = result.get('document_judgments', [])
+    if (len(spans) != 1 or not judgments or result.get('status') == 'partial'
+            or result.get('aqa_candidate_accepted') or raw != result.get('draft_raw')
+            or any(j['label'] != 'IRRELEVANT' for j in judgments)):
+        return False
+    text = re.sub(r'\[\d+\]', '', raw).strip().rstrip('.!?').strip()
+    return bool(re.search(
+        r'(?:명시되어 있지 않|명시되지 않|언급되지 않|확인할 수 없)습니다$'
+        r'|^the (?:provided |available )?(?:sources|records|documents|evidence) '
+        r'(?:do not|does not) (?:specify|state|answer|provide|indicate) [^;]+$',
+        text, re.IGNORECASE))
+
+
+def cited_clause_spans(raw, spans):
+    """Split semicolon-separated alternatives only when each has its own citation."""
+    for start, end in spans:
+        cuts = [start + match.end() for match in re.finditer(r'(?<=\])[;；]\s*', raw[start:end])]
+        boundaries = [start, *cuts, end]
+        parts = list(zip(boundaries, boundaries[1:]))
+        if cuts and all(citation_numbers(raw[a:b]) for a, b in parts):
+            yield from parts
+        else:
+            yield start, end
+
+
+def attribution_offsets(raw, operations):
+    # Attribution inserts prefixes at offsets in the pre-attribution text.
+    # Keep them as public citations, but do not treat them as a model's stance.
+    inserted = {}
+    shift = 0
+    for op in sorted(operations, key=lambda op: op['start']):
+        prefix = f"[{op['number']}] "
+        offset = op['start'] + shift
+        if raw.startswith(prefix, offset):
+            inserted[offset] = len(prefix)
+        shift += len(prefix)
+    return inserted
+
+
+def explicit_alternatives(first, second):
+    """Fast paths for distinct measurements or opposite explicit answer polarities.
+
+    Ambiguous prose is handled by the bounded source-specific review. Different
+    phrasing alone is never sufficient to certify two opposing answers.
+    """
+    def values(claim):
+        text = re.sub(r'\[[\d,;\s]+\]|\bSource \d+\b', '', claim['text'], flags=re.I).lower()
+        measures = set(re.findall(r'\b(\d+(?:\.\d+)?)\s*(days?|years?|ft|inches|in|km|ms|%)(?!\w)', text))
+        positive = bool(re.search(r'\byes\b|\bmore than\b', text))
+        negative = bool(re.search(r'\bno\b|\bfewer than\b|\bless than\b', text))
+        # Match the same predicate with opposite polarity (e.g. "was enabled"
+        # and "was not enabled"), rather than treating any negation as a side.
+        verbs = re.findall(r'\b(?:am|is|are|was|were|has|have|had|can|could|did|does|do) (not )?(\w+)', text)
+        return measures, positive, negative, {(bool(neg), verb) for neg, verb in verbs}
+    left, yes_a, no_a, verbs_a = values(first)
+    right, yes_b, no_b, verbs_b = values(second)
+    if any((not neg, verb) in verbs_b for neg, verb in verbs_a):
+        return True
+    if yes_a or no_a or yes_b or no_b:
+        return (yes_a and not no_a and no_b and not yes_b or
+                no_a and not yes_a and yes_b and not no_b)
+    return any(unit == other and n != m for n, unit in left - right for m, other in right - left)
+
+
+def claims_from_result(answer, bundle, witnesses, views, result, errors, *, strict_conflicts=False):
     """Fill answer claims from the generated text; returns (answer, errors).
 
     Existing repairs may add a state witness. It must already be in the
@@ -144,20 +210,41 @@ def claims_from_result(answer, bundle, witnesses, views, result, errors):
     by_id = {e['id']: e for e in evidence}
     raw=result['raw']
     spans=list(PunktTokenizer('english').span_tokenize(raw))
+    if reviewed_abstention(raw, result, spans):
+        answer.update(outcome='abstained', claims=[], reason=raw.strip(), original_text=raw,
+                      unattributed=[dict(start=0, end=len(raw), text=raw)])
+        return answer, errors
+    if any(p['id'] in bundle['unresolved_proposal_ids'] and p['candidate']['kind'] == 'conflict'
+           for p in bundle['snapshot']['proposals']):
+        spans = list(cited_clause_spans(raw, spans))
+    inserted = attribution_offsets(raw, result.get('posthoc_citations', [])) if strict_conflicts else {}
+    direct_evidence = {}
     for index,(start,end) in enumerate(spans):
         # Preserve whitespace and original answer bytes across claim units.
         stop=spans[index+1][0] if index+1<len(spans) else len(raw)
         text=raw[0 if index==0 else start:stop]
         numbers=set(citation_numbers(text))
+        direct_text = text
+        origin = 0 if index == 0 else start
+        for pos, length in reversed(inserted.items()):
+            if origin <= pos < stop:
+                relative = pos - origin
+                direct_text = direct_text[:relative] + direct_text[relative + length:]
+        direct_numbers = set(citation_numbers(direct_text))
+        direct = set()
         owned=[]
         for number in sorted(numbers):
             if not 1<=number<=len(result['citation_sources']):continue
             w=result['citation_sources'][number-1]
             for ei,original in enumerate(witnesses):
                 if all(w.get(k)==original.get(k) for k in ('source_id','start','end','quote')):
-                    owned.append(evidence[ei]['id']);break
+                    owned.append(evidence[ei]['id'])
+                    if number in direct_numbers:
+                        direct.add(evidence[ei]['id'])
+                    break
         owned=list(dict.fromkeys(owned))
         cid=f'c{index+1}'
+        direct_evidence[cid] = direct
         if not owned:
             unattributed.append(dict(start=0 if index==0 else start,end=stop,text=text))
             errors.append(_issue('UNSUPPORTED_CLAIM','Sentence has no citation in the supplied packet',cid));continue
@@ -180,13 +267,25 @@ def claims_from_result(answer, bundle, witnesses, views, result, errors):
                 eids = {e['id'] for e in evidence if e['kind'] == 'source'
                         and e['source_id'] == span['source_id']
                         and max(e['start'], span['start']) < min(e['end'], span['end'])}
-                sides.append([c for c in claims if eids.intersection(c['evidence_ids'])])
-            if sides[0] and sides[1] and any(a['id']!=b['id'] and a['evidence_ids']!=b['evidence_ids'] for a in sides[0] for b in sides[1]):
-                for c in sides[0]+sides[1]:c['alternative_group']=proposal['id']
-                answer['outcome']='conflict'
-            elif one_side_stated(proposal, evidence, claims):
-                # F04/F06: an unresolved conflict presents both sides in separate
-                # claims. Otherwise it is flagged; no side is picked or added.
+                sides.append(eids)
+            # A claim that cites both sides cannot independently represent either.
+            if strict_conflicts:
+                alternatives = [
+                    [c for c in claims if direct_evidence[c['id']] & side
+                     and not direct_evidence[c['id']] & other]
+                    for side, other in (sides, sides[::-1])
+                ]
+            else:
+                alternatives = [[c for c in claims if side.intersection(c['evidence_ids'])] for side in sides]
+            pairs = [(a, b) for a in alternatives[0] for b in alternatives[1]
+                     if a['id'] != b['id'] and a['evidence_ids'] != b['evidence_ids']
+                     and (not strict_conflicts or explicit_alternatives(a, b))]
+            if pairs:
+                for left, right in pairs:
+                    left['alternative_group'] = right['alternative_group'] = proposal['id']
+                answer['outcome'] = 'conflict'
+            elif (one_side_stated(proposal, evidence, claims) or
+                  strict_conflicts and any(side.intersection(c['evidence_ids']) for side in sides for c in claims)):
                 errors.append(_issue('UNSUPPORTED_CLAIM','Answer does not cite both sides of an unresolved conflict separately',proposal['id']))
         attach_review_states(claims, bundle)
         if answer['outcome']=='answered' and len(claim_scopes(claims, views))>=2:

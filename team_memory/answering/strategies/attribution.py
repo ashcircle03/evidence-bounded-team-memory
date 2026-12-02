@@ -7,6 +7,7 @@ not a reproduction of either paper's reported model/benchmark performance.
 from copy import deepcopy
 import re
 
+from llama_index.core import PromptTemplate
 from llama_index.core.llms import ChatMessage
 from nltk.tokenize import PunktTokenizer
 from team_memory._vendor.alce.searcher import SearcherWithinDocs
@@ -127,7 +128,8 @@ def attach_citations(reader, question, result):
     if witnesses:
         existing = {w['source_id'] for w in result.get('citation_sources', [])}
         witnesses = [w for w in witnesses if w['source_id'] not in existing]
-    return add_quote_citations(question, result, reader.llm, review_witnesses=witnesses)
+    return add_quote_citations(question, result, reader.llm, review_witnesses=witnesses,
+                               check_clauses='citation' in getattr(reader, 'quality_features', ()))
 
 
 from team_memory.answering.generation import ReferenceQA
@@ -153,6 +155,27 @@ class CitedSourceQA(ReferenceQA):
 
 class AttributedQA(ConflictCheckedQA):
     """AQA adapter and LangChain quote attribution; baseline stays selectable."""
+    def __init__(self, store, *, quality_features=(), **kwargs):
+        self.quality_features = frozenset(quality_features)
+        if not self.quality_features <= {'conflict', 'scope', 'citation', 'source_facts', 'year_duration', 'applicability', 'guarded_review', 'evidence_gate', 'evidence_writer', 'bind_scope', 'answer_review', 'review_rewrite', 'premise_check', 'selective_premises', 'passage_answer', 'semantic_outcome', 'source_readback', 'readback_rewrite'}:
+            raise ValueError('Unknown S2 quality feature')
+        super().__init__(store, **kwargs)
+
+    def _team_templates(self):
+        initial, refine = super()._team_templates()
+        if 'source_facts' not in self.quality_features:
+            return initial, refine
+        instruction = (
+            "Before drafting, identify the subject, time or condition, requested property, "
+            "and its value in each relevant passage. Attribute each answer to its source. "
+            "Different people, works or periods can share a name; give each applicable "
+            "answer with its identifying context. For a numerical comparison, check a "
+            "reported quantity against any endpoints or components that measure the same "
+            "thing. If they imply different answers, explain both readings with citations. "
+            "Only present conclusions supported by the supplied passages.\n"
+        )
+        return PromptTemplate(instruction + initial.template), refine
+
     def ask(self,question):
         with self.lock:
             result=super().ask(question)

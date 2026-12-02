@@ -11,9 +11,10 @@ class GatewayAdapter(Adapter):
     module='gateway'
     capabilities={'gateway.ask':'records:read','gateway.ingest':'records:write','gateway.review':'review:vote'}
 
-    def __init__(self,workspace_id,records,relations,retrieval,answering,*,journal_root,max_evidence=256,record_builder=None):
+    def __init__(self,workspace_id,records,relations,retrieval,answering,*,journal_root,max_evidence=256,record_builder=None,user_answering=None):
         super().__init__(workspace_id)
         self.records,self.relations,self.retrieval,self.answering=records,relations,retrieval,answering
+        self.user_answering = user_answering
         self.journal=Store(journal_root);self.journal.root.mkdir(parents=True,exist_ok=True)
         self.max_evidence=max_evidence;self.record_builder=record_builder
 
@@ -31,13 +32,16 @@ class GatewayAdapter(Adapter):
     def execute(self,operation,payload,context):
         if operation=='gateway.review':return self.call(self.records,'review.apply',payload,context)
         if operation=='gateway.ask':
+            answering = self.user_answering if payload.get('answer_model', 'qwen') == 'user' else self.answering
+            if answering is None:
+                raise Failure('INVALID_INPUT', 'User-model Answering requires a host completion provider')
             snapshot,_=self.call(self.records,'snapshot.get',dict(snapshot_id=payload['snapshot_id']),context)
             bundle,errors=self.call(self.retrieval,'evidence.retrieve',
                 dict(snapshot=snapshot,query=payload['query'],max_evidence=self.max_evidence),context)
             if bundle['coverage']=='incomplete':
                 answer=dict(snapshot_id=snapshot['id'],outcome='abstained',claims=[],reason='Evidence budget omitted required context; no answer generated.')
                 return dict(bundle=bundle,answer=answer),errors
-            answer,answer_errors=self.call(self.answering,'answer.generate',dict(bundle=bundle),context)
+            answer,answer_errors=self.call(answering,'answer.generate',dict(bundle=bundle),context)
             return dict(bundle=bundle,answer=answer),errors+answer_errors
         with self.ingest_lock():return self.ingest(payload,context)
 

@@ -84,7 +84,7 @@ class ReferenceQA(Retriever):
 
     def generate_scoped(self, query, evidence):
         from team_memory.answering.scoped import generate_scoped
-        return generate_scoped(self.llm, query, evidence)
+        return generate_scoped(self.llm, query, evidence, preserve_quotes='scope' in getattr(self, 'quality_features', ()))
 
     def generate_evidence(self, question, witnesses, context=None):
         """Synthesize over fixed citation spans without retrieval or state writes.

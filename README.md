@@ -35,6 +35,22 @@ python -m nltk.downloader -d ~/nltk_data punkt_tab stopwords
 ```
 NLTK 3.10 이상은 다른 계정 소유의 데이터 폴더를 읽지 않는다. 본인 소유 폴더를 쓴다.
 
+## Gateway에서 Answering 모델 비교
+
+MCP 서버는 SDK 2.x를 사용한다. 실제 Qwen 실험에는 서버가 접근할 수 있는 Qwen 엔드포인트와 기존 토크나이저·임베딩 폴더를 지정한다. 엔드포인트를 생략하면 개발용 모의 백엔드를 사용한다.
+
+```sh
+pip install -e '.[reference,mcp]'
+python -m team_memory.mcp_gateway.server --root "$TEAM_MEMORY_ROOT" \
+  --model-url "$TEAM_MEMORY_MODEL_URL" --tokenizer-path "$TEAM_MEMORY_TOKENIZER" \
+  --embedding-path "$TEAM_MEMORY_EMBEDDING"
+```
+
+1. `ask(question="질문", answer_model="qwen", output="json")`을 호출한다. 기본 모델은 Qwen이고 기본 출력은 인용이 포함된 텍스트다.
+2. 같은 질문과 조건으로 `ask(question="질문", answer_model="user", snapshot_id=첫_결과["data"]["answer"]["snapshot_id"], output="json")`을 호출한다.
+3. 사용자 모델은 `kind="model_request"`를 받을 때마다 그 안의 `messages`와 출력 형식에 따라 응답을 생성하고, `continue_answer(run_id=..., turn=..., completion=...)`에 원출력을 전달한다. 완료 시 최초 호출에서 지정한 형식으로 최종 답이 돌아온다. 사용자 응답 대기 시간은 턴당 15분이다.
+4. JSON 결과의 `data.bundle`이 같은지 확인하고 `data.answer`와 `errors`를 비교한다. 두 경로는 개발 87/100·기존 독립 시험 82/100을 기록한 Qwen 구성의 Answering 단계와 후처리를 공유한다. 이 수치는 당시의 Qwen 평가 결과다.
+
 ## records 기본값
 | 옵션 | 기본값 | 의미 |
 |---|---|---|

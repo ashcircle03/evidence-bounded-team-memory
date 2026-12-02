@@ -195,8 +195,14 @@ def check_answer(answer, bundle):
         if claim["alternative_group"] is not None:
             groups.setdefault(claim["alternative_group"], []).append(claim)
     if answer["outcome"] == "conflict":
-        require(any(len(group) >= 2 and len({tuple(c['evidence_ids']) for c in group}) >= 2
-                    for group in groups.values()), "conflict requires separately cited alternatives")
+        separate = any(len(group) >= 2 and len({tuple(c['evidence_ids']) for c in group}) >= 2
+                       for group in groups.values())
+        if not separate and any(c['kind'] == 'inference' for c in claims):
+            # One sentence may support both a reported duration and a different
+            # endpoint calculation. Verify the exact certificate from the input.
+            from team_memory.answering.year_answer import year_answer
+            separate = year_answer(bundle) == answer
+        require(separate, "conflict requires separately cited alternatives")
     if 'original_text' in answer or 'unattributed' in answer:
         require('original_text' in answer and 'unattributed' in answer,'Lossless answer fields must be paired')
         raw=answer['original_text'];segments=[]
