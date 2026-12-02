@@ -155,6 +155,7 @@ def build_schema():
         "gateway.ingest": obj(source=ref("source"), **mutation),
         "gateway.review": obj(proposal_id=S, choice=enum("approve", "reject"), **mutation),
     }
+    requests["gateway.ask"]["properties"]["answer_model"] = enum("qwen", "user")
     requests["relations.compare"]["properties"]["history_spans"] = arr(ref("span"))
     results = {
         "record.append": ref("receipt"), "proposal.submit": ref("receipt"),

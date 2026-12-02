@@ -26,11 +26,19 @@ def quote_span(quote,context):
     return match.span() if match else None
 
 
-def uncited_sentences(raw):
-    return [dict(start=a,end=b,sentence=raw[a:b])
-            for a,b in PunktTokenizer('english').span_tokenize(raw)
-            if re.search(r'[A-Za-z0-9]',raw[a:b])
-            and not has_citation(raw[a:b])]
+def uncited_sentences(raw, *, check_clauses=False):
+    pending = []
+    for start, end in PunktTokenizer('english').span_tokenize(raw):
+        # A citation after one clause does not automatically support its neighbour.
+        cuts = [start + m.end() for m in re.finditer(r'[;；]\s*', raw[start:end])
+                if not re.match(r'\s*\d+\s*[,;\]]', raw[start + m.end():end])]
+        bounds = [start, *cuts, end] if check_clauses else [start, end]
+        for lo, hi in zip(bounds, bounds[1:]):
+            sentence = raw[lo:hi]
+            has_words = any(char.isalnum() for char in sentence) if check_clauses else re.search(r'[A-Za-z0-9]', sentence)
+            if has_words and not has_citation(sentence):
+                pending.append(dict(start=lo,end=hi,sentence=sentence))
+    return pending
 
 
 def quote_messages(question,raw,witnesses,sentences):
@@ -53,13 +61,13 @@ Return only JSON matching this schema. Include every requested fact once; substr
 {json.dumps(QuestionAnswer.model_json_schema())}''')]
 
 
-def add_quote_citations(question,result,llm, *, review_witnesses=None):
-    return preserve_answer(result,'quote_attribution',lambda:_add_quote_citations(question,result,llm,review_witnesses=review_witnesses))
+def add_quote_citations(question,result,llm, *, review_witnesses=None, check_clauses=False):
+    return preserve_answer(result,'quote_attribution',lambda:_add_quote_citations(question,result,llm,review_witnesses=review_witnesses,check_clauses=check_clauses))
 
 
-def _add_quote_citations(question,result,llm, *, review_witnesses=None):
+def _add_quote_citations(question,result,llm, *, review_witnesses=None, check_clauses=False):
     out=deepcopy(result);raw=result['raw'];witnesses=result['citation_sources']
-    sentences=uncited_sentences(raw)
+    sentences=uncited_sentences(raw,check_clauses=check_clauses)
     if not sentences or not witnesses:return out
     witnesses = deepcopy(witnesses) + deepcopy(review_witnesses or [])
     messages = quote_messages(question,raw,witnesses,sentences)
@@ -83,7 +91,11 @@ def _add_quote_citations(question,result,llm, *, review_witnesses=None):
             for quote in facts[s['sentence']].substring_quote:
                 if not quote.strip():continue
                 event_matches = [w for w in state_witnesses if quote_span(quote,w['quote']) is not None]
+                matches = {w['source_id'] for w in witnesses if w.get('evidence_type') != 'review_state'
+                           and quote_span(quote,w['quote']) is not None}
                 for number,w in enumerate(witnesses,1):
+                    if check_clauses and w.get('evidence_type') != 'review_state' and len(matches) > 1:
+                        continue
                     # A generic status phrase shared by several proposals cannot
                     # identify which review supports the claim.
                     if w.get('evidence_type') == 'review_state' and len(event_matches) != 1:

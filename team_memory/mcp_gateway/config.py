@@ -4,6 +4,8 @@ The caller's identity comes from the server's own start-up settings (stdio, one 
 user), never from tool arguments. Capabilities default to read-only; --allow-write and
 --allow-review add the write and review tools.
 """
+from contextlib import contextmanager
+from copy import copy
 from dataclasses import dataclass, field
 import argparse
 import importlib.util
@@ -101,6 +103,9 @@ class MockTokenizer:
     def encode(self, text, add_special_tokens=False, **_):
         return text.split()
 
+    def decode(self, tokens, **_):
+        return " ".join(tokens)
+
     def apply_chat_template(self, messages, tokenize=True, **_):
         words = [w for m in messages for w in str(m['content']).split()]
         return words if tokenize else ' '.join(words)
@@ -163,11 +168,27 @@ class Gateway:
     def get(self):
         with self._lock:
             if self._gateway is None:
-                from team_memory.adapters.runtime import connect, readers
+                from team_memory.adapters.runtime import connect, readers, READBACK_FEATURES
                 s = self.settings
                 parts = _mock_components() if s.mock else _model_components(s)
-                retrieval, answering = readers(llm=parts['llm'], embed_model=parts['embed'], tokenizer=parts['tokenizer'])
+                self._embed, self._tokenizer = parts['embed'], parts['tokenizer']
+                retrieval, answering = readers(llm=parts['llm'], embed_model=self._embed, tokenizer=self._tokenizer,
+                                                quality_features=READBACK_FEATURES)
                 self._gateway = connect(s.root, workspace_id=s.workspace, retrieval_factory=retrieval,
                                         answering_factory=answering, generate=parts['generate'],
                                         record_builder=parts['builder'], max_evidence=s.max_evidence)
             return self._gateway
+
+    @contextmanager
+    def user_model(self, complete):
+        from team_memory.adapters.answering import AnsweringAdapter
+        from team_memory.adapters.runtime import readers, READBACK_FEATURES
+        from .host import host_llm
+        # Each request owns its transport. Retrieval and the records authority are shared.
+        gw = copy(self.get())
+        with host_llm(self._tokenizer, complete) as llm:
+            _, factory = readers(llm=llm, embed_model=self._embed, tokenizer=self._tokenizer,
+                                 quality_features=READBACK_FEATURES)
+            gw.user_answering = AnsweringAdapter(gw.workspace_id, factory,
+                gw.answering.cache_root.parent / 'answering-user', snapshot_loader=gw.records.snapshot)
+            yield gw

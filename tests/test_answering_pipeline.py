@@ -8,7 +8,7 @@ A = 'Retention is 30 days.'
 B = 'Retention is 90 days.'
 
 
-def case(raw, cited, *, unresolved=True, assertions=True):
+def case(raw, cited, *, unresolved=True, assertions=True, review_labels=(), strict=False, inserted=()):
     """Two sources state conflicting values; cited = witnesses the answer's [n] points to."""
     witnesses = [dict(source_id='s1', start=0, end=len(A), quote=A),
                  dict(source_id='s2', start=0, end=len(B), quote=B)]
@@ -21,14 +21,38 @@ def case(raw, cited, *, unresolved=True, assertions=True):
     bundle = dict(evidence=evidence, snapshot=dict(proposals=[proposal]),
                   unresolved_proposal_ids=['p1'] if unresolved else [], query=dict(conditions=[]))
     result = dict(raw=raw, citation_sources=[witnesses[i] for i in cited])
+    result['posthoc_citations'] = list(inserted)
+    if review_labels:
+        result.update(draft_raw=raw, document_judgments=[dict(label=label) for label in review_labels])
     answer = dict(snapshot_id='snap', outcome='abstained', claims=[], reason='none')
-    answer, errors = claims_from_result(answer, bundle, witnesses, evidence, result, [])
+    answer, errors = claims_from_result(answer, bundle, witnesses, evidence, result, [], strict_conflicts=strict)
     return answer, [e for e in errors if e['item_id'] == 'p1']
 
 
 def test_both_sides_cited_separately_is_conflict_without_issue():
     answer, issues = case('One record says 30 days [1]. Another says 90 days [2].', [0, 1])
     assert answer['outcome'] == 'conflict' and not issues
+
+
+def test_separately_cited_clauses_preserve_both_sides_and_raw_text():
+    raw = 'Retention is 30 days [1]; another record says 90 days [2].'
+    answer, issues = case(raw, [0, 1])
+    assert answer['outcome'] == 'conflict' and not issues
+    assert ''.join(c['text'] for c in answer['claims']) == raw
+
+
+@pytest.mark.parametrize('labels, outcome', [
+    (['IRRELEVANT', 'IRRELEVANT'], 'abstained'),
+    (['IRRELEVANT', 'SUPPORTS'], 'answered'),
+    ([], 'answered'),
+])
+def test_cited_nonanswer_needs_corroborating_reviews(labels, outcome):
+    raw = '제공된 자료에 보관 기간이 명시되어 있지 않습니다 [1].'
+    answer, _ = case(raw, [0], unresolved=False, review_labels=labels)
+    assert answer['outcome'] == outcome
+    assert answer['original_text'] == raw
+    if outcome == 'abstained':
+        assert not answer['claims'] and answer['reason'] == raw
 
 
 def test_one_side_cited_is_flagged():
@@ -186,3 +210,80 @@ def test_claims_with_different_record_conditions_make_a_conditional_answer():
     answer, _ = claims_from_result(dict(snapshot_id='s', outcome='abstained', claims=[], reason='x'),
                                    bundle, witnesses, evidence, same, [])
     assert answer['outcome'] == 'answered'
+
+
+def test_conflict_needs_two_independent_positions():
+    answer, errors = case('Yes [1][2]. The rule lasted more than 115 years [1].', [0, 1], strict=True)
+    assert answer['outcome'] == 'answered' and errors
+    same, errors = case('Yes [1]. Yes, more than 115 years [2].', [0, 1], strict=True)
+    assert same['outcome'] == 'answered' and errors
+    split, errors = case('It was 30 days [1]; it was 90 days [2].', [0, 1], strict=True)
+    assert split['outcome'] == 'conflict' and not errors
+
+
+def test_posthoc_prefix_is_not_an_independent_position():
+    answer, errors = case('[2] No. Yes [1].', [0, 1], strict=True, inserted=[dict(number=2, start=0)])
+    assert answer['outcome'] == 'answered' and errors
+    assert answer['claims'][0]['evidence_ids'] == ['e2']
+
+
+def test_review_uncited_korean_and_clause_after_a_citation():
+    from team_memory.answering.strategies.citations import uncited_sentences
+    raw = 'First [1; 2]; 다른 조건에서는 값이 달라진다.'
+    units = uncited_sentences(raw, check_clauses=True)
+    assert [u['sentence'] for u in units] == ['다른 조건에서는 값이 달라진다.']
+    assert raw[units[0]['start']:units[0]['end']] == units[0]['sentence']
+    assert uncited_sentences(raw) == []
+
+
+def test_scope_repair_uses_final_text_and_preserves_failure():
+    import json
+    from types import SimpleNamespace
+    from team_memory.answering.grounding import repair_grounding
+    b, _, _ = _review_bundle()
+    b['query']['conditions'] = ['production']
+    for e in b['evidence']:
+        e.update(speaker='team', observed_at='2026-01-01')
+    a = dict(snapshot_id='s', outcome='answered', original_text='Staging uses 90 days [2].',
+             claims=[dict(text='Staging uses 90 days [2].', evidence_ids=['e2'])])
+    def run(response):
+        def chat(messages, **kwargs):
+            assert json.loads(messages[-1].content)['final_answer'] == a['original_text']
+            return SimpleNamespace(message=SimpleNamespace(content=json.dumps(response)))
+        return repair_grounding(SimpleNamespace(llm=SimpleNamespace(chat=chat)), b, {}, a, [], check_scope=True)
+    out, errors = run(dict(outcome='abstained',reason='No production value is recorded.',claims=[]))
+    assert out['outcome'] == 'abstained' and not errors
+    out, errors = run(dict(outcome='answered',reason='repair',claims=[dict(answer='30 days',evidence_id='e2',quote='absent')]))
+    assert out == a and errors[0]['code'] == 'UNSUPPORTED_CLAIM'
+
+
+def test_scoped_rewrite_cannot_introduce_number_outside_selected_quote():
+    import json
+    from types import SimpleNamespace
+    from team_memory.answering.scoped import generate_scoped
+    raw = 'Version A uses 15 minutes. An unrelated service uses 60 minutes.'
+    view = dict(id='e1', kind='source', conditions=['Version A'], quote=raw, speaker='team', observed_at=None)
+    selected = 'Version A uses 15 minutes.'
+    responses = iter([
+        dict(claims=[dict(fact='15 minutes', substring_quote=[selected], evidence_id='e1')],
+             comparison='One applicable policy.', same_answer=True, reason=''),
+        dict(claims=[dict(evidence_id='e1',answer='Version A uses 60 minutes.')]),
+    ])
+    llm = SimpleNamespace(chat=lambda *args, **kw: SimpleNamespace(message=SimpleNamespace(content=json.dumps(next(responses)))))
+    with pytest.raises(ValueError, match='selected quotes'):
+        generate_scoped(llm, dict(text='How long?', conditions=['Version A']), [view], preserve_quotes=True)
+
+
+def test_source_facts_only_changes_the_initial_draft_template():
+    from team_memory.answering.strategies.attribution import AttributedQA
+    from team_memory.answering.strategies.checking import ConflictCheckedQA
+
+    reader = object.__new__(AttributedQA)
+    reader.quality_features = {'scope'}
+    baseline, refine = reader._team_templates()
+    assert baseline.template == ConflictCheckedQA._team_templates(reader)[0].template
+    reader.quality_features = {'scope', 'source_facts'}
+    initial, next_refine = reader._team_templates()
+    assert initial.template.endswith(baseline.template)
+    assert initial.template != baseline.template
+    assert next_refine.template == refine.template
