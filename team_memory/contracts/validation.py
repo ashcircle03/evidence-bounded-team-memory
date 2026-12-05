@@ -91,6 +91,13 @@ def check_snapshot(snapshot):
     require(len(sources(snapshot)) == len(snapshot["sources"]), "duplicate source ID")
     require(len({p['id'] for p in snapshot['proposals']}) == len(snapshot['proposals']),
             "duplicate proposal ID")
+    events = snapshot.get('review_events', [])
+    revisions = [e['revision'] for e in events]
+    require(revisions == sorted(set(revisions)) and all(r <= snapshot['revision'] for r in revisions),
+            'Invalid official event revision')
+    require(len({e['event_id'] for e in events}) == len(events), 'Duplicate official event')
+    require(all(e['source_ids'] == sorted(e['source_ids']) and set(e['source_ids']) <= sources(snapshot).keys()
+                for e in events), 'Unknown or unordered official review pair')
     for proposal in snapshot["proposals"]:
         candidate = proposal["candidate"]
         check_candidate(candidate, snapshot)
@@ -136,7 +143,19 @@ def check_bundle(bundle):
                 (proposals[pid]["candidate"]["kind"] == "conflict" and
                  proposals[pid]["status"] == "approved"), "resolved proposal listed as unresolved")
     for evidence in bundle["evidence"]:
-        if evidence["kind"] == "source":
+        require(('history_scope' in evidence) == (evidence['kind'] == 'official_history'), 'Invalid official history scope')
+        if evidence['kind'] == 'official_history':
+            from team_memory.contracts.official_history import render_history
+            scope = evidence['history_scope']
+            require(scope['snapshot_id'] == snapshot['id'], 'Wrong official history snapshot')
+            require(scope['source_ids'] == sorted(scope['source_ids']) and
+                    set(scope['source_ids']) <= source_map.keys(), 'Unknown official history pair')
+            require(all(evidence[k] is None for k in ('state_record', 'source_id', 'owner', 'speaker', 'observed_at', 'location'))
+                    and not evidence['conditions'], 'Official history cannot masquerade as an original')
+            text = render_history(snapshot, scope)
+            require((evidence['start'], evidence['end'], evidence['quote']) == (0, len(text), text),
+                    'Official history differs from the complete scoped ledger')
+        elif evidence["kind"] == "source":
             require(evidence["state_record"] is None, "source must not contain synthetic state")
             check_span(evidence, source_map)
             original = source_map[evidence["source_id"]]
@@ -191,7 +210,7 @@ def check_answer(answer, bundle):
         if claim["kind"] == "reported_fact":
             require(any(evidence[cid]["kind"] == "source" for cid in citations), "fact needs original source")
         if claim["kind"] == "state":
-            require(any(evidence[cid]["kind"] == "review_state" for cid in citations), "state needs state evidence")
+            require(any(evidence[cid]["kind"] in ("review_state", "official_history") for cid in citations), "state needs state evidence")
         if claim["alternative_group"] is not None:
             groups.setdefault(claim["alternative_group"], []).append(claim)
     if answer["outcome"] == "conflict":
@@ -239,7 +258,19 @@ def validate_exchange(request, response):
         check_snapshot(data)
         if payload['snapshot_id'] is not None:
             require(data['id'] == payload['snapshot_id'], "wrong requested snapshot")
-    elif operation in ("record.append", "proposal.submit", "review.apply", "gateway.review"):
+    elif operation in ("review.events", "gateway.review_events"):
+        require(data["snapshot_id"] == payload["snapshot_id"], "wrong review history snapshot")
+        revisions = []
+        event_ids = set()
+        for event in data["events"]:
+            require(event["workspace_id"] == request["workspace_id"], "wrong event workspace")
+            require(event["source_ids"] == sorted(payload["source_ids"]), "wrong event pair")
+            require(event["event_id"] not in event_ids, "duplicate review event")
+            event_ids.add(event["event_id"])
+            revisions.append(event["revision"])
+        require(revisions == sorted(set(revisions)), "unordered review history")
+    elif operation in ("record.append", "proposal.submit", "review.apply", "gateway.review",
+                       "review.record_event", "gateway.record_review_event"):
         check_snapshot(data["snapshot"])
         if not data["replayed"]:
             require(data["snapshot"]["revision"] == payload["expected_revision"] + 1,
@@ -253,6 +284,8 @@ def validate_exchange(request, response):
                 # the caller sent must still be unchanged.
                 stored = {k: v for k, v in stored.items() if k != 'record_graph'}
             require(stored == payload['source'], 'append receipt lost the source')
+        elif operation in ("review.record_event", "gateway.record_review_event"):
+            require(set(payload["source_ids"]) <= sources(data["snapshot"]).keys(), "unknown review pair")
         else:
             proposals = {p['id']:p for p in data['snapshot']['proposals']}
             require(data['object_id'] in proposals, 'receipt refers to absent proposal')

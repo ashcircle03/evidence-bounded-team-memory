@@ -28,7 +28,7 @@ class Port(Protocol):
 
 
 class RecordsPort(Port, Protocol):
-    """record.append, proposal.submit, review.apply, snapshot.get."""
+    """record.append, proposal.submit, review.apply, review.record_event, review.events, snapshot.get."""
 
 
 class RelationsPort(Port, Protocol):
@@ -44,4 +44,4 @@ class AnsweringPort(Port, Protocol):
 
 
 class GatewayPort(Port, Protocol):
-    """gateway.ask, gateway.ingest, gateway.review: authenticated orchestration."""
+    """Authenticated ask, ingest, proposal review, pair observation and event lookup."""

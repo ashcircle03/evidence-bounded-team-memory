@@ -157,7 +157,8 @@ class AttributedQA(ConflictCheckedQA):
     """AQA adapter and LangChain quote attribution; baseline stays selectable."""
     def __init__(self, store, *, quality_features=(), **kwargs):
         self.quality_features = frozenset(quality_features)
-        if not self.quality_features <= {'conflict', 'scope', 'citation', 'source_facts', 'year_duration', 'applicability', 'guarded_review', 'evidence_gate', 'evidence_writer', 'bind_scope', 'answer_review', 'review_rewrite', 'premise_check', 'selective_premises', 'passage_answer', 'semantic_outcome', 'source_readback', 'readback_rewrite'}:
+        if not self.quality_features <= {'conflict', 'scope', 'citation', 'source_facts', 'year_duration', 'applicability', 'guarded_review', 'evidence_gate', 'evidence_writer', 'bind_scope', 'answer_review', 'review_rewrite', 'premise_check', 'selective_premises', 'passage_answer', 'semantic_outcome', 'source_readback', 'readback_rewrite',
+                                         'official_review', 'history_answer', 'adoption_guard', 'direct_answer', 'conflict_type', 'conflict_recover', 'protect_values', 'question_intent', 'answer_support'}:
             raise ValueError('Unknown S2 quality feature')
         super().__init__(store, **kwargs)
 

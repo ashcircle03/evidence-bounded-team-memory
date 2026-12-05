@@ -1,5 +1,6 @@
 """Existing dense/BM25 RRF and review expansion, stopped before generation."""
 from collections import OrderedDict
+from copy import copy
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ from threading import Lock
 from team_memory.contracts.validation import check_snapshot
 from team_memory.retrieval.retriever import Retriever
 from team_memory.retrieval.stages import ConditionFilteredCandidates,LlamaIndexCandidates,ThresholdedCandidates,Trace
+from . import ablation
 from .base import Adapter,Failure,issue
 from .reader_bridge import reader_for,evidence_from,query_text
 
@@ -80,12 +82,16 @@ class RetrievalAdapter(Adapter):
     capabilities={'evidence.retrieve':'evidence:read','evidence.prepare':'records:write','history.search':'records:write'}
 
     def __init__(self,workspace_id,reader_factory,cache_root,*,snapshot_loader,min_dense_score=None,min_sparse_score=None,
-                 condition_filter=False):
+                 condition_filter=False, retrieval_profile='baseline', event_time=False):
         super().__init__(workspace_id);self.factory=reader_factory;self.cache_root=cache_root;self.snapshot_loader=snapshot_loader
         # "Not in the records" gate, off by default. Values are set later from development data.
         for value in (min_dense_score,min_sparse_score):
             if value is not None and (isinstance(value,bool) or not isinstance(value,(int,float))):
                 raise ValueError('Score thresholds must be numbers or None')
+        if retrieval_profile not in ('baseline', 'wide', 'authority', 'rerank', 'combined', 'refocus'):
+            raise ValueError('Unknown retrieval profile')
+        self.event_time = event_time
+        self.retrieval_profile = retrieval_profile
         self.min_dense_score,self.min_sparse_score=min_dense_score,min_sparse_score
         # Records condition filter for query.conditions, off by default (not yet measured).
         if not isinstance(condition_filter,bool):raise ValueError('condition_filter must be True or False')
@@ -101,6 +107,8 @@ class RetrievalAdapter(Adapter):
         The reader also keeps its loaded index. Only the latest few are kept.
         """
         key=snapshot['id']
+        if ablation.current_mode() is not None:
+            key=(key, ablation.current_mode())
         with self._readers_lock:
             if key in self._readers:
                 self._readers.move_to_end(key);return self._readers[key]
@@ -109,6 +117,25 @@ class RetrievalAdapter(Adapter):
             reader=self._readers.setdefault(key,reader);self._readers.move_to_end(key)
             while len(self._readers)>READER_CACHE_SIZE:self._readers.popitem(last=False)
         return reader
+
+    def expand_abstention(self,bundle,limit):
+        from team_memory.retrieval.bridge import expand_abstention
+        from team_memory.answering.pipeline import evidence_problem
+
+        snapshot=bundle['snapshot']
+        self.verify_snapshot(snapshot)
+        mode = ablation.current_mode()
+        ablation.check_evidence(bundle['evidence'], mode)
+        bundle = dict(bundle, snapshot=ablation.query_view(snapshot, mode))
+        def make_source(d,n):
+            return dict(id=f'bridge-{n}',kind='source',source_id=d['id'],start=0,end=len(d['text']),
+                        quote=d['text'],state_record=None,conditions=record_conditions(d,0,len(d['text'])),
+                        **{k:d[k] for k in ('owner','speaker','observed_at','location')})
+        expanded=expand_abstention(bundle,limit,self.reader(snapshot).tokenizer,make_source)
+        if expanded is not None and evidence_problem(expanded) is None:
+            ablation.check_evidence(expanded["evidence"], mode)
+            return dict(expanded, snapshot=snapshot)
+        return None
 
     def execute(self,operation,payload,context):
         snapshot=payload['snapshot'];check_snapshot(snapshot);self.verify_snapshot(snapshot)
@@ -136,7 +163,12 @@ class RetrievalAdapter(Adapter):
             raise
         finally:
             content.update(trace.data,failure=trace.failure)
-            write_trace(Path(self.cache_root)/'traces',trace_key(snapshot,query,limit),dict(content,timings_ms=trace.timings_ms))
+            directory = Path(self.cache_root) / 'traces'
+            if self.retrieval_profile != 'baseline':
+                directory /= self.retrieval_profile
+            if ablation.current_mode() is not None:
+                directory /= ablation.current_mode()
+            write_trace(directory, trace_key(snapshot, query, limit), dict(content, timings_ms=trace.timings_ms))
         return data,errors
 
     def search_history(self, snapshot, incoming_id, limit):
@@ -172,12 +204,18 @@ class RetrievalAdapter(Adapter):
         return dict(snapshot_id=snapshot['id'], candidates=spans)
 
     def retrieve(self,snapshot,query,limit,trace):
+        original = snapshot
+        mode = ablation.current_mode()
+        snapshot = ablation.query_view(original, mode)
         reader=self.reader(snapshot)
         sources={s['id']:s for s in snapshot['sources']}
         thresholds=dict(dense=self.min_dense_score,sparse=self.min_sparse_score)
         scored=any(value is not None for value in thresholds.values())
         conditions=[c for c in query['conditions'] if c.strip()] if self.condition_filter else []
-        gated=scored or bool(conditions)
+        # Expand the two channel pools independently of the final RRF cutoff.
+        wide = self.retrieval_profile == 'wide' and reader.profile == 'team'
+        depth = max(8, reader.top_k) if wide else reader.top_k
+        gated = scored or bool(conditions) or wide
         from team_memory.retrieval.indexing import IndexNotReady
         # The reader is shared by requests on the same snapshot: install this request's
         # gate under the reader lock and remove it afterwards, so it never leaks.
@@ -185,8 +223,14 @@ class RetrievalAdapter(Adapter):
             inner=getattr(reader,'candidate_source',None)
             def candidates(index):
                 # Same default stage 1 as Retriever.retrieve, then the score gate and the condition filter.
-                base=inner(index) if inner else LlamaIndexCandidates(index,reader.top_k,sparse=reader.sparse,
-                                                                      use_sparse=reader.profile=='team')
+                if inner:
+                    base = inner(index)
+                else:
+                    sparse = reader.sparse
+                    if wide and sparse is not None:
+                        sparse = copy(sparse)
+                        sparse.similarity_top_k = min(depth, sparse.bm25.scores['num_docs'])
+                    base = LlamaIndexCandidates(index, depth, sparse=sparse, use_sparse=reader.profile == 'team')
                 if scored:base=ThresholdedCandidates(base,thresholds,trace=trace)
                 if conditions:
                     base=ConditionFilteredCandidates(base,conditions,
@@ -211,7 +255,41 @@ class RetrievalAdapter(Adapter):
                         a,b=linked_span(source,w['start'],w['end'])
                         w.update(start=a,end=b,quote=source['text'][a:b])
                 found=[evidence_from(w,snapshot,i,sources) for i,w in enumerate(prepared['witnesses'],1)]
+                ablation.check_evidence(found, mode)
             with trace.stage('budget'):
+                from team_memory.retrieval.official_history import relevant_records, _semantic
+                official, linked = None, []
+                if ablation.history_enabled(mode):
+                    official, linked = relevant_records(reader, snapshot, query, found, max(0, limit-len(found)), trace,
+                                                    refocus=self.retrieval_profile == 'refocus',
+                                                    event_time=self.event_time,
+                                                    expand_originals=not scored and not conditions)
+                    from team_memory.answering import scope8
+                    if scope8.retry_enabled() and not scored and not conditions:
+                        from team_memory.retrieval.official_history import retry_history
+                        official = retry_history(reader, snapshot, query, found,
+                                                 limit-len(found)-len(linked), official, trace,
+                                                 event_time=self.event_time)
+                for w in linked:
+                    found.append(evidence_from(w,snapshot,len(found)+1,sources))
+                if official is not None:
+                    found.insert(0, official)
+                if self.retrieval_profile in ('authority', 'rerank', 'combined', 'refocus'):
+                    from team_memory.retrieval.policy import apply_policy
+                    from team_memory.answering.routing import route
+                    preserve = [w['source_id'] for w in linked] if _semantic.get() and route() != 'mixed' else ()
+                    found = apply_policy(self.retrieval_profile, snapshot, query, found, reader, trace,
+                                         preserve=preserve)
+                from team_memory.answering.candidates import active7
+                if active7('J3') and not scored and not conditions and len(found)<limit:
+                    partner = missing_partner(found,snapshot)
+                    if partner:
+                        number = len(found)+1
+                        while any(e['id']==f'e{number}' for e in found):
+                            number+=1
+                        found.append(evidence_from(partner,snapshot,number,sources))
+                        trace.record('added_endpoint',partner['source_id'])
+                ablation.check_evidence(found, mode)
                 evidence,dropped=within_budget(found,snapshot,limit)
         except Exception:raise Failure('RETRIEVAL_FAILED','Evidence spans or budget could not be prepared')
         trace.record('review_state_evidence',[dict(id=e['id'],proposal_id=e['state_record']['proposal_id'])
@@ -223,5 +301,26 @@ class RetrievalAdapter(Adapter):
                     (p['status'] in ('pending','review_conflict') or
                      p['candidate']['kind']=='conflict' and p['status']=='approved')]
         coverage='incomplete' if dropped else ('hits' if evidence else 'no_hits')
-        return dict(snapshot=snapshot,query=query,evidence=evidence,coverage=coverage,
+        return dict(snapshot=original,query=query,evidence=evidence,coverage=coverage,
                     unresolved_proposal_ids=unresolved),([issue('BUDGET_EXCEEDED','Evidence bundle was truncated')] if dropped else [])
+
+
+def missing_partner(found, snapshot):
+    # Expand only a visible relation with one missing original, once.
+    visible={e['source_id'] for e in found if e['kind']=='source'}
+    by_id={p['id']:p for p in snapshot['proposals']}
+    docs={d['id']:d['text'] for d in snapshot['sources']}
+    for item in found:
+        if item['kind']!='review_state':
+            continue
+        p=by_id[item['state_record']['proposal_id']]
+        if p['status']=='rejected':
+            continue
+        a,b=(p['candidate'][k] for k in ('previous','incoming'))
+        for seen,missing in ((a,b),(b,a)):
+            sid=missing['source_id']
+            if sid in visible or not any(overlaps(e,seen) for e in found):
+                continue
+            lo,hi=missing['start'],missing['end']
+            if 0<=lo<hi<=len(docs[sid]) and hi-lo<=1024:
+                return dict(source_id=sid,start=lo,end=hi,quote=docs[sid][lo:hi])

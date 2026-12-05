@@ -31,6 +31,8 @@ def review_state(quote):
 
 
 def evidence_line(number, e):
+    if e['kind'] == 'official_history':
+        return f'[{number}] 공식 검토 이력 — {e["quote"]}'
     if e['kind'] == 'review_state':
         return f'[{number}] 검토 상태 — {review_state(e["quote"])}'
     meta = ', '.join(x for x in (e.get('speaker'), (e.get('observed_at') or '')[:10], e.get('location')) if x)

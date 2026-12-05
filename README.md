@@ -1,8 +1,10 @@
-# records + retrieval + answering (Evidence-Bounded Team Memory)
+# Evidence-Bounded Team Memory
 
-이 브랜치에는 **records·retrieval·answering 모듈과 실행에 필요한 의존 파일만** 있다.
-records는 `records` 브랜치의 최신본, retrieval은 `main`의 최신본(PR #4, 2026-11-22)이다.
-answering은 main 최신본을 `answering/`으로 모은 것이다. relations·gateway 포트, 평가·테스트·문서·결과는 `main`에 있다. 이 브랜치는 main으로 그대로 합치는 용도가 아니다.
+## 공식 검토 이력으로 답변하기
+
+MCP 서버를 시작할 때 `--answer-pipeline history` 또는 환경 변수 `TEAM_MEMORY_ANSWER_PIPELINE=history`를 지정하면 N1 경로를 사용한다. 기본값은 `standard`다. 서버를 재시작한 뒤 `ask`에 자연어 질문을 전달한다. 예를 들어 “지난 회의에서 온실 온도에 대한 두 보고를 어떻게 검토했어?”라고 물으면 관련 원문과 검토 이력을 찾는다. 검토 조치와 실제 운영값 채택은 별도로 판단한다. 이력 조회를 보완하는 과정에서 모델 호출이 늘어날 수 있다.
+
+원문 두 개의 ID를 알고 있다면 `review_events`로 특정 스냅샷의 이력을 직접 조회할 수 있다. 공식 검토를 기록하는 `record_review_event` 도구는 서버에서 `--allow-record-review-event`를 명시한 경우에만 제공한다. 등록 시각과 실제 검토 시각은 구분하며 후자를 알 수 없으면 비워 둔다.
 
 - **records**: 팀 기록의 원문·출처·위치를 보존하고, 원문 구절 위치로 주장·조건·이유·시간·대상을 연결해 저장한다.
 - **retrieval**: records snapshot을 색인하고, 질문에 맞는 근거 묶음을 만들고(`evidence.retrieve`), 등록 시 비교할 과거 기록 후보를 찾는다(`history.search`). 회의록 후보는 앞 발화로 재순위한다.

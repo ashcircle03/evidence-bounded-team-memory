@@ -13,6 +13,8 @@
 No step retrieves, approves or adds evidence.
 """
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from nltk.tokenize import PunktTokenizer
 
@@ -248,7 +250,7 @@ def claims_from_result(answer, bundle, witnesses, views, result, errors, *, stri
         if not owned:
             unattributed.append(dict(start=0 if index==0 else start,end=stop,text=text))
             errors.append(_issue('UNSUPPORTED_CLAIM','Sentence has no citation in the supplied packet',cid));continue
-        kind='state' if any(e['kind']=='review_state' and e['id'] in owned for e in evidence) else 'reported_fact'
+        kind='state' if any(e['kind'] in ('review_state', 'official_history') and e['id'] in owned for e in evidence) else 'reported_fact'
         # Retain requested scope only when every cited source carries it.
         sources = [by_id[eid] for eid in owned if by_id[eid]['kind'] == 'source']
         conditions = [scope for scope in bundle['query']['conditions']
@@ -304,3 +306,71 @@ def claims_from_result(answer, bundle, witnesses, views, result, errors, *, stri
         answer['unverified_revision']=dict(original_text=result['pre_aqa_raw'],candidate_text=raw,
             original_evidence_ids=list(dict.fromkeys(previous)),acceptance_basis='source_id_coverage_only')
     return answer,errors
+
+
+_validation = ContextVar('answer_final_validation', default=False)
+
+
+@contextmanager
+def final_validation():
+    token = _validation.set(True)
+    try:
+        yield
+    finally:
+        _validation.reset(token)
+
+
+_strict = ContextVar('strict_answer_validation', default=False)
+
+
+@contextmanager
+def strict_validation():
+    with final_validation():
+        token = _strict.set(True)
+        try:
+            yield
+        finally:
+            _strict.reset(token)
+
+
+_j7 = ContextVar('j7_validation', default=False)
+
+
+@contextmanager
+def j7_validation():
+    with strict_validation():
+        token = _j7.set(True)
+        try:
+            yield
+        finally:
+            _j7.reset(token)
+
+
+def retry_incomplete(exc):
+    if _j7.get():
+        from pydantic import ValidationError
+        return isinstance(exc, ValidationError) and all(
+            error['type'] in ('missing', 'json_invalid') for error in exc.errors())
+    return isinstance(exc, (ValueError, KeyError))
+
+
+def validation_enabled():
+    return _validation.get()
+
+
+def validate_returned(reader, bundle, answer, errors, result):
+    """Only reconsider attribution issues tied to a superseded or partial draft."""
+    if not validation_enabled() or not errors or result.get('stage_failures') or answer.get('unverified_revision'):
+        return errors
+    if answer.get('outcome') not in ('answered', 'conditional') or answer.get('unattributed') or not answer.get('claims'):
+        return errors
+    legacy = _issue('UNSUPPORTED_CLAIM', 'Legacy reader reports incomplete or unverified attribution')
+    uncited = [_issue('UNSUPPORTED_CLAIM', 'Sentence has no citation in the supplied packet', e.get('item_id'))
+               for e in errors if e.get('item_id') and answer['original_text'] != result.get('raw')]
+    if any(e != legacy and e not in uncited for e in errors):
+        return errors
+    from team_memory.answering.applicability import verify_final_claims
+    if verify_final_claims(reader, bundle, answer, result, strict=_strict.get(), isolated=_j7.get()):
+        result['resolved_attribution'] = errors
+        return []
+    return errors

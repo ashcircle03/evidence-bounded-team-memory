@@ -9,7 +9,7 @@ from team_memory.contracts.ports import CallContext
 from team_memory.contracts.validation import ContractError, validate_exchange
 
 
-def compare(tmp_path, kinds, *, history=('a',)):
+def compare(tmp_path, kinds, *, history=('a',), generator=None):
     def source(sid):
         return dict(id=sid, owner='owner', speaker='speaker', observed_at='2026-01-01T00:00:00Z',
                     location='office', text='Claim ' + sid + '.')
@@ -25,7 +25,7 @@ def compare(tmp_path, kinds, *, history=('a',)):
         labels = next(choices)
         return json.dumps(dict(relations=[dict(pair_id=pair['pair_id'], kind=k, reason='Evidence.') for k in labels]))
 
-    adapter = RelationsAdapter('w', generate, snapshot_loader=lambda _: snapshot, cache_root=tmp_path)
+    adapter = RelationsAdapter('w', generator or generate, snapshot_loader=lambda _: snapshot, cache_root=tmp_path)
     req = request('relations.compare', dict(snapshot=snapshot, incoming_source_id='b', history_source_ids=list(history)),
                   workspace_id='w', request_id='req')
     ctx = CallContext('w', 'tester', frozenset({'relations:compare'}))
@@ -71,3 +71,35 @@ def test_conflict_recheck_requires_grounded_citations(citation, expected):
     }
     row = classify(lambda stage, _: json.dumps(replies[stage]), pair, documents)
     assert row['kind'] == expected
+
+
+@pytest.mark.parametrize('excerpt, status', [('Claim a', 'ok'), ('Claim b', 'partial'), ('', 'partial')])
+def test_j7_only_recovers_failed_pair_after_g5(tmp_path, excerpt, status):
+    from team_memory.adapters.relations import j7_repair, repair_enabled
+
+    calls = []
+
+    def generate(prompt, content, *, response_format=None):
+        body = json.loads(content)
+        calls.append(response_format and response_format['json_schema']['name'])
+        if 'pairs' in body:
+            pair, = body['pairs']
+            if 'Claim a' in pair['previous']['quote']:
+                return '{'
+            return json.dumps(dict(relations=[dict(pair_id=pair['pair_id'], kind='unrelated', reason='OK')]))
+        return json.dumps(dict(kind='conflict', reason='Incompatible claims.',
+                               previous_quote=excerpt, incoming_quote='Claim b'))
+
+    with repair_enabled() as log, j7_repair():
+        req, res = compare(tmp_path, [], history=('a', 'c'), generator=generate)
+    validate_exchange(req, res)
+    assert res['status'] == status
+    assert calls.count(None) == 2
+    assert [c for c in calls if c] == ['comparison', 'grounded_comparison']
+    assert log[0]['pair_id'] == log[1]['pair_id']
+    assert log[1]['final_kind'] == ('conflict' if status == 'ok' else None)
+    assert len(res['data']['candidates']) == int(status == 'ok')
+    with repair_enabled():
+        _, res = compare(tmp_path, [], generator=generate)
+    assert res['status'] == 'error'
+    assert calls[-1] == 'comparison'

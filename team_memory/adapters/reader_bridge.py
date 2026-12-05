@@ -5,6 +5,7 @@ import json
 from team_memory.records.arguments import visible_arguments
 from team_memory.review import state
 from team_memory.contracts.validation import check_bundle
+from . import ablation
 from .legacy import FrozenStore,native_objects,state_witness
 
 
@@ -14,7 +15,12 @@ def query_text(query):
 
 
 def reader_for(factory,cache_root,snapshot):
-    store=FrozenStore(Path(cache_root)/'views'/snapshot['id'],native_objects(snapshot),snapshot)
+    mode = ablation.current_mode()
+    snapshot = ablation.query_view(snapshot, mode)
+    root = Path(cache_root) / 'views'
+    if mode is not None:
+        root = Path(cache_root) / 'ablation' / mode / 'views'
+    store=FrozenStore(root/snapshot['id'],native_objects(snapshot),snapshot)
     reader=factory(store)
     reader.store=store
     reader.index_dir=Path(cache_root)/'index'
@@ -95,6 +101,11 @@ def witnesses_from(bundle):
         if e['kind']=='review_state':
             w=state_witness(bundle['snapshot'],props[e['state_record']['proposal_id']])
             w.update(start=e['start'],end=e['end'],quote=e['quote'])
+        elif e['kind'] == 'official_history':
+            from team_memory.storage.objects import digest
+            w = dict(source_id='official:' + digest(e['history_scope']), location='official review registry',
+                     speaker='review registry', observed_at=bundle['snapshot']['as_of'],
+                     start=e['start'], end=e['end'], quote=e['quote'])
         else:w={k:e[k] for k in ('source_id','start','end','quote','location','speaker','observed_at')}
         if e['kind']=='source':
             from team_memory.records.graph import describe
