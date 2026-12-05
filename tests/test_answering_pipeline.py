@@ -254,7 +254,7 @@ def test_scope_repair_uses_final_text_and_preserves_failure():
     out, errors = run(dict(outcome='abstained',reason='No production value is recorded.',claims=[]))
     assert out['outcome'] == 'abstained' and not errors
     out, errors = run(dict(outcome='answered',reason='repair',claims=[dict(answer='30 days',evidence_id='e2',quote='absent')]))
-    assert out == a and errors[0]['code'] == 'UNSUPPORTED_CLAIM'
+    assert out == a and errors[0]['code'] == 'REVIEW_INCOMPLETE'
 
 
 def test_scoped_rewrite_cannot_introduce_number_outside_selected_quote():

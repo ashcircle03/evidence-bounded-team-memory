@@ -9,11 +9,23 @@ from .base import Adapter,Failure,request,issue
 
 class GatewayAdapter(Adapter):
     module='gateway'
-    capabilities={'gateway.ask':'records:read','gateway.ingest':'records:write','gateway.review':'review:vote'}
+    records_operations = {
+        'gateway.review': 'review.apply',
+        'gateway.record_review_event': 'review.record_event',
+        'gateway.review_events': 'review.events',
+    }
+    capabilities = {
+        'gateway.ask': 'records:read',
+        'gateway.ingest': 'records:write',
+        'gateway.review': 'review:vote',
+        'gateway.record_review_event': 'review:record_event',
+        'gateway.review_events': 'records:read',
+    }
 
-    def __init__(self,workspace_id,records,relations,retrieval,answering,*,journal_root,max_evidence=256,record_builder=None,user_answering=None):
+    def __init__(self,workspace_id,records,relations,retrieval,answering,*,journal_root,max_evidence=256,record_builder=None,user_answering=None,retry_abstained=False):
         super().__init__(workspace_id)
         self.records,self.relations,self.retrieval,self.answering=records,relations,retrieval,answering
+        self.retry_abstained = retry_abstained
         self.user_answering = user_answering
         self.journal=Store(journal_root);self.journal.root.mkdir(parents=True,exist_ok=True)
         self.max_evidence=max_evidence;self.record_builder=record_builder
@@ -29,20 +41,48 @@ class GatewayAdapter(Adapter):
     def ingest_lock(self):
         with (self.journal.root/'ingest.lock').open('a') as stream,exclusive_lock(stream):yield
 
+    history_pipeline = False
+
     def execute(self,operation,payload,context):
-        if operation=='gateway.review':return self.call(self.records,'review.apply',payload,context)
+        if operation == 'gateway.ask' and self.history_pipeline:
+            from team_memory.answering.official_review import capture
+            from team_memory.answering.scope8 import trial
+            with trial('N1', {}), capture(profile='G3'):
+                return self._execute(operation, payload, context)
+        return self._execute(operation, payload, context)
+
+    def _execute(self,operation,payload,context):
+        if operation in self.records_operations:
+            return self.call(self.records, self.records_operations[operation], payload, context)
         if operation=='gateway.ask':
             answering = self.user_answering if payload.get('answer_model', 'qwen') == 'user' else self.answering
             if answering is None:
                 raise Failure('INVALID_INPUT', 'User-model Answering requires a host completion provider')
             snapshot,_=self.call(self.records,'snapshot.get',dict(snapshot_id=payload['snapshot_id']),context)
-            bundle,errors=self.call(self.retrieval,'evidence.retrieve',
-                dict(snapshot=snapshot,query=payload['query'],max_evidence=self.max_evidence),context)
-            if bundle['coverage']=='incomplete':
-                answer=dict(snapshot_id=snapshot['id'],outcome='abstained',claims=[],reason='Evidence budget omitted required context; no answer generated.')
-                return dict(bundle=bundle,answer=answer),errors
-            answer,answer_errors=self.call(answering,'answer.generate',dict(bundle=bundle),context)
-            return dict(bundle=bundle,answer=answer),errors+answer_errors
+            from team_memory.answering import routing
+            with routing.classify(self.answering, snapshot, payload['query']['text']):
+                bundle,errors=self.call(self.retrieval,'evidence.retrieve',
+                    dict(snapshot=snapshot,query=payload['query'],max_evidence=self.max_evidence),context)
+                if bundle['coverage']=='incomplete':
+                    answer=dict(snapshot_id=snapshot['id'],outcome='abstained',claims=[],reason='Evidence budget omitted required context; no answer generated.')
+                    return dict(bundle=bundle,answer=answer),errors
+                answer,answer_errors=self.call(answering,'answer.generate',dict(bundle=bundle),context)
+                if (self.retry_abstained and not (errors or answer_errors)
+                        and answer['outcome']=='abstained' and not answer['claims']):
+                    from team_memory.retrieval.bridge import uses_bridge
+                    try:
+                        expanded=self.retrieval.expand_abstention(bundle,self.max_evidence)
+                        if expanded is not None:
+                            candidate,retry_errors=self.call(answering,'answer.generate',dict(bundle=expanded),context)
+                            if retry_errors:
+                                return dict(bundle=bundle,answer=answer),retry_errors
+                            if uses_bridge(candidate,bundle,expanded):
+                                return dict(bundle=expanded,answer=candidate),[]
+                    except Failure as exc:
+                        return dict(bundle=bundle,answer=answer),[exc.issue]
+                    except OSError:
+                        return dict(bundle=bundle,answer=answer),[issue('IO_FAILURE','Additional evidence lookup failed')]
+                return dict(bundle=bundle,answer=answer),errors+answer_errors
         with self.ingest_lock():return self.ingest(payload,context)
 
     def ingest(self,payload,context):

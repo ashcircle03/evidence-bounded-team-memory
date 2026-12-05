@@ -43,7 +43,7 @@ def conflict_passages(evidence, proposal):
     return sides
 
 
-def repair_grounding(reader, bundle, result, answer, errors, *, check_scope, check_citations=False, check_conflict=True, guarded=False):
+def repair_grounding(reader, bundle, result, answer, errors, *, check_scope, check_citations=False, check_conflict=True, guarded=False, _retry=False):
     """Called after attribution. Review the final answer, never reuse draft labels."""
     from team_memory.answering.pipeline import attach_review_states, claim_scopes
     evidence = bundle['evidence']
@@ -56,7 +56,7 @@ def repair_grounding(reader, bundle, result, answer, errors, *, check_scope, che
               result.get('revised'))
     # A number in a cited assertion that none of its cited passages mentions
     # is a reason to review the assertion (derived values can still be correct).
-    sources = {e['id']: e for e in evidence if e['kind'] == 'source'}
+    sources = {e['id']: e for e in evidence if e['kind'] in ('source', 'official_history')}
     suspect = False
     if check_citations:
         for claim in answer['claims']:
@@ -107,7 +107,7 @@ answer and copied literally into entity from its source. Preserve genuine confli
     try:
         messages = [ChatMessage(role='system', content=instruction+'\n'+json.dumps(schema.model_json_schema())),
                     ChatMessage(role='user', content=json.dumps(packet, ensure_ascii=False))]
-        raw = reader.llm.chat(messages, response_format={'type':'json_object'}).message.content
+        raw = reader.llm.chat(messages, response_format=({'type':'json_schema','json_schema':{'name':'grounding_retry','schema':schema.model_json_schema()}} if _retry else {'type':'json_object'})).message.content
         result['grounding_review'] = dict(response=raw, trigger='conflict' if sides else ('citation' if suspect else 'scope'))
         decision = schema.model_validate_json(raw)
         if decision.outcome == 'keep' and not decision.claims:
@@ -134,7 +134,7 @@ answer and copied literally into entity from its source. Preserve genuine confli
                 raise ValueError('Quote does not belong to the selected source')
             number = next(n for n,e in enumerate(evidence,1) if e['id']==row.evidence_id)
             text = (' ' if i else '') + row.answer.strip() + f' [{number}]'
-            claims.append(dict(id=f'c{i+1}', text=text, kind='reported_fact', evidence_ids=[source['id']],
+            claims.append(dict(id=f'c{i+1}', text=text, kind='state' if source['kind']=='official_history' else 'reported_fact', evidence_ids=[source['id']],
                                conditions=source['conditions'], answer_span=dict(start=cursor,end=cursor+len(text)),
                                alternative_group=proposal['id'] if decision.outcome=='conflict' else None))
             pieces.append(text)
@@ -153,8 +153,12 @@ answer and copied literally into entity from its source. Preserve genuine confli
         return dict(snapshot_id=answer['snapshot_id'], outcome=decision.outcome, claims=claims,
                     reason=None, original_text=''.join(pieces), unattributed=[]), retained
     except Exception as exc:
+        from team_memory.answering.pipeline import retry_incomplete, validation_enabled
+        if validation_enabled() and not _retry and retry_incomplete(exc):
+            result['grounding_retry'] = dict(error=type(exc).__name__, response=locals().get('raw'))
+            return repair_grounding(reader, bundle, result, answer, errors, check_scope=check_scope, check_citations=check_citations, check_conflict=check_conflict, guarded=guarded, _retry=True)
         result['grounding_error'] = type(exc).__name__
         if guarded:
             result['grounding_rejection'] = str(exc)[:300]
-        return answer, errors + [dict(code='UNSUPPORTED_CLAIM', message='Grounding review incomplete',
+        return answer, errors + [dict(code='REVIEW_INCOMPLETE', message='Grounding review incomplete',
                                       retryable=False, item_id=proposal['id'] if proposal else None)]

@@ -4,7 +4,7 @@ Tools are a thin transport over GatewayAdapter (adapters/runtime.py); every judg
 (extraction, retrieval, comparison, answering) stays in the modules. Identity and
 capabilities come from the server settings (config.py), never from tool arguments.
 
-  python -m team_memory.mcp_gateway.server --root <records folder> [--allow-write] [--allow-review]
+  python -m team_memory.mcp_gateway.server --root <records folder> [--allow-write] [--allow-review] [--allow-record-review-event]
       [--model-url http://127.0.0.1:8000/v1 --tokenizer-path <dir> --embedding-path <dir>]
 """
 from contextlib import nullcontext, redirect_stdout
@@ -21,6 +21,8 @@ from team_memory.mcp_gateway import config, render
 from team_memory.mcp_gateway.host import HostRuns
 
 INSTRUCTIONS = """Evidence-bounded team memory. Answers cite the team's own records.
+Use `review_events` for the official review history of two identified records at a snapshot.
+Read each event with its subject, actor and revision. A review action alone does not establish an operational value.
 Use `ask` for questions about decisions, conditions, corrections and conflicts in team records;
 show the citations and the outcome line to the user as given. `search` returns evidence only.
 An abstained answer means the records do not support an answer; do not fill the gap yourself. With answer_model=user, each model_request is an intermediate
@@ -127,6 +129,20 @@ def build_server(settings):
         rows = [p for p in snapshot()['proposals'] if status is None or p['status'] == status]
         return render.proposals(rows)
 
+    @mcp.tool(annotations=read_only)
+    def review_events(source_ids: list[str], snapshot_id: str | None = None) -> str:
+        """List explicit review observations for two full source IDs, as of the given snapshot (default current).
+
+        at is registration time. A null observed_at means the decision time is unknown.
+        """
+        gw = gateway.for_review_events()
+        pinned = call(gw.records, 'snapshot.get', dict(snapshot_id=snapshot_id), 'event-snapshot')['data']
+        result = call(gw, 'gateway.review_events', dict(source_ids=source_ids, snapshot_id=pinned['id']),
+                      'review-events')
+        events = [dict(event, observed_at=event.get('observed_at'), registered_at=event['at'])
+                  for event in result['data']['events']]
+        return json.dumps(dict(result['data'], events=events, revision=pinned['revision']), ensure_ascii=False)
+
     if settings.allow_write:
         @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
                                               open_world_hint=False))
@@ -163,6 +179,24 @@ def build_server(settings):
                 lines.append('새 제안:')
                 lines.append(render.proposals([rows[i] for i in data['proposal_ids'] if i in rows]))
             return '\n'.join(lines) + notes(result)
+
+    if settings.allow_record_review_event:
+        @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
+                                              open_world_hint=False))
+        def record_review_event(source_ids: list[str], choice: Literal['approve', 'reject'],
+                                idempotency_key: str, expected_revision: int, subject: str | None = None,
+                                observed_at: str | None = None) -> str:
+            """Record your observed decision for two full source IDs. Proposal status is managed by review.
+            Supply observed_at as the decision time with UTC offset, or omit if unknown.
+            Use one key per observation. Repeat all fields exactly on retry.
+            """
+            result = call(gateway.for_review_events(), 'gateway.record_review_event',
+                          dict(source_ids=source_ids, choice=choice, idempotency_key=idempotency_key,
+                               expected_revision=expected_revision, subject=subject,
+                               observed_at=observed_at), 'record-review-event')
+            receipt = result['data']
+            return json.dumps(dict(event_id=receipt['object_id'], replayed=receipt['replayed'],
+                                   snapshot_id=receipt['snapshot']['id'], revision=receipt['snapshot']['revision']))
 
     if settings.allow_review:
         @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True,

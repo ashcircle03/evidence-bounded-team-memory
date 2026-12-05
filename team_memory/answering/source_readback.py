@@ -6,6 +6,7 @@ from typing import Literal
 from llama_index.core.llms import ChatMessage
 from pydantic import BaseModel, Field
 
+from team_memory.answering import scope8
 from team_memory.answering.answer_review import AnswerReview, Conclusion, Support, apply_review
 
 
@@ -35,12 +36,12 @@ After reasoning, output exactly the JSON object described by this schema. Record
 
 
 def review(reader, bundle, original, trace, *, rewrite):
-    if original['outcome'] in ('abstained', 'conflict') or bundle['unresolved_proposal_ids']:
+    if original['outcome'] in ('abstained', 'conflict') or scope8.blocking(bundle, 'K3'):
         return original
     sources = {}
     seen = set()
     for evidence in bundle['evidence']:
-        if evidence['kind'] != 'source':
+        if evidence['kind'] not in ('source', 'official_history'):
             continue
         key = (evidence['source_id'], evidence['start'], evidence['end'])
         if key not in seen:

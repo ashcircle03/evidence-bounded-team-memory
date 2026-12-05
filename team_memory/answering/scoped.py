@@ -121,7 +121,7 @@ def public_answer(draft, bundle, views=None):
             scopes.add(frozenset(scope))
         piece = (' ' if pieces else '') + row.fact.strip()
         claims.append(dict(id=f'c{len(claims)+1}',text=piece,
-                           kind='state' if e['kind']=='review_state' else 'reported_fact',
+                           kind='state' if e['kind'] in ('review_state', 'official_history') else 'reported_fact',
                            evidence_ids=[e.get('evidence_id', e['id'])],conditions=scope,alternative_group=None,
                            answer_span=dict(start=cursor,end=cursor+len(piece))))
         if 'record_claim' in e:

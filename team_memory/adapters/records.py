@@ -19,7 +19,7 @@ from team_memory.storage.portable import exclusive_lock,sync_dir
 from team_memory.storage.sources import SourceStore
 from team_memory.storage.verified import VerifiedObjects
 from team_memory.review import state
-from team_memory.contracts.validation import check_candidate,check_snapshot
+from team_memory.contracts.validation import check_candidate,check_snapshot,validate
 from team_memory.records.compact import STORAGES,STORAGE_COMPACT,compact_record,hydrate_payload
 from .base import Adapter,Failure
 from .legacy import MutableView,public_source,envelope,candidate,witness
@@ -28,7 +28,8 @@ from .legacy import MutableView,public_source,envelope,candidate,witness
 class RecordsAdapter(Adapter):
     module='records'
     capabilities={'record.append':'records:write','proposal.submit':'records:write',
-                  'review.apply':'review:vote','snapshot.get':'records:read'}
+                  'review.apply':'review:vote','snapshot.get':'records:read',
+                  'review.record_event':'review:record_event','review.events':'records:read'}
 
     def __init__(self,root,workspace_id,*,bootstrap=True,cache=True,storage='full',record_builder=None):
         """storage='compact' (opt-in) writes new records without derivable quotes and
@@ -86,6 +87,15 @@ class RecordsAdapter(Adapter):
                 elif (not isinstance(c['identity'],list) or len(c['identity'])!=4
                       or not isinstance(c['payload'],dict) or not isinstance(c['object_id'],str)):
                     raise ValueError('Missing command receipt')
+                elif c['identity'][2] == 'review.record_event':
+                    payload = c['payload']
+                    workspace, actor, _, key = c['identity']
+                    validate('review_event_command', payload)
+                    if (workspace != c['workspace_id'] or not isinstance(actor, str) or not actor.strip()
+                            or key != payload['idempotency_key'] or 'subject' not in payload
+                            or payload['source_ids'] != sorted(payload['source_ids'])
+                            or any(c['objects'].values()) or c['object_id'] != digest([c['identity'], payload])):
+                        raise ValueError('Invalid review event receipt')
         except (ValueError,TypeError,KeyError,AttributeError) as exc:
             raise Failure('IO_FAILURE','Invalid stored commit structure') from exc
 
@@ -233,6 +243,18 @@ class RecordsAdapter(Adapter):
                              status='informational',effect='none',decided_at=None))
         snapshot=dict(id=sid,revision=head['revision'],as_of=head['at'],
             sources=[public_source(e,k) for k,e in sorted(objects['sources'].items())],proposals=sorted(rows,key=lambda p:p['id']))
+        review_events = []
+        for _, commit in chain:
+            identity = commit['identity']
+            if identity is not None and identity[2] == 'review.record_event':
+                payload = commit['payload']
+                review_events.append(dict(event_id=commit['object_id'], workspace_id=commit['workspace_id'],
+                                          source_ids=payload['source_ids'], actor=identity[1], choice=payload['choice'],
+                                          at=commit['at'], revision=commit['revision'], subject=payload['subject']))
+                if payload.get('observed_at') is not None:
+                    review_events[-1]['observed_at'] = payload['observed_at']
+        if review_events:
+            snapshot['review_events'] = review_events
         check_snapshot(snapshot)
         # Do not silently drop malformed imported proposals.
         if len(rows)!=len(objects.get('timeline_proposals',{}))+len(objects.get('module_informational',{})):
@@ -242,6 +264,20 @@ class RecordsAdapter(Adapter):
 
     def snapshot(self,snapshot_id=None):return self.snapshot_from(self.chain(snapshot_id))
 
+    @staticmethod
+    def _check_pair_sources(snapshot, source_ids):
+        sources = {source['id'] for source in snapshot['sources']}
+        if any(sid not in sources for sid in source_ids):
+            raise Failure('NOT_FOUND', 'Review pair contains an unknown source')
+
+    def _review_events(self, payload):
+        chain = self.chain(payload['snapshot_id'])
+        pair = sorted(payload['source_ids'])
+        snapshot = self.snapshot_from(chain)
+        self._check_pair_sources(snapshot, pair)
+        events = [event for event in snapshot.get('review_events', ()) if event['source_ids'] == pair]
+        return dict(snapshot_id=payload['snapshot_id'], events=events)
+
     def execute(self,operation,payload,context):
         prepared=None
         if operation=='record.append':
@@ -249,6 +285,7 @@ class RecordsAdapter(Adapter):
             prepared=self._prepare_source(payload,context)
         with self.lock():
             if operation=='snapshot.get':return self.snapshot(payload['snapshot_id']),[]
+            if operation=='review.events':return self._review_events(payload),[]
             data,commit=self._apply(self.chain(),operation,payload,context.principal_id,context.capabilities,
                                     prepared_source=prepared)
             if commit is None:
@@ -300,6 +337,13 @@ class RecordsAdapter(Adapter):
             p=next((p for p in snapshot['proposals'] if p['id']==payload['proposal_id']),None)
             if p is None:raise Failure('NOT_FOUND','Unknown proposal')
             if p['reviewer']!=principal:raise Failure('FORBIDDEN','Original owner must review')
+        if operation == 'review.record_event':
+            if not isinstance(principal, str) or not principal.strip():
+                raise Failure('FORBIDDEN', 'Review event requires an authenticated principal')
+            payload = dict(payload, source_ids=sorted(payload['source_ids']), subject=payload.get('subject'))
+            if payload.get('observed_at') is None:
+                # Omitted times and explicit null share legacy receipt identities.
+                payload.pop('observed_at', None)
         identity=[self.workspace_id,principal,operation,payload['idempotency_key']]
         for index,(key,commit) in enumerate(chain):
             if commit['identity']==identity:
@@ -337,6 +381,10 @@ class RecordsAdapter(Adapter):
                 if existing and existing['status']!='pending':
                     raise Failure('INVALID_INPUT','Already decided proposal cannot be resubmitted as pending')
                 oid=staged.put('timeline_proposals',p)
+        elif operation == 'review.record_event':
+            # The immutable receipt is the event. Keep its ID stable on reconciliation.
+            self._check_pair_sources(snapshot, payload['source_ids'])
+            oid = digest([identity, payload])
         else:
             oid=payload['proposal_id']
             state.review(staged,oid,principal,payload['choice'])

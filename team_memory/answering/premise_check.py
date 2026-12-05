@@ -56,7 +56,7 @@ def check_premises(reader,bundle,original,proposed,trace):
     passages = {}
     sources = {}
     for e in bundle['evidence']:
-        if e['kind'] != 'source':
+        if e['kind'] not in ('source', 'official_history'):
             continue
         # Do not discard prefixes, including record titles. Group adjacent short sentences.
         pieces = re.split(r'(?<=[.!?。])\s+|\n+',e['quote'])

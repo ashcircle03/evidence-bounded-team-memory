@@ -1,8 +1,8 @@
 """Server settings and the gateway assembly behind the MCP tools.
 
 The caller's identity comes from the server's own start-up settings (stdio, one local
-user), never from tool arguments. Capabilities default to read-only; --allow-write and
---allow-review add the write and review tools.
+user), never from tool arguments. Capabilities default to read-only. Ingestion, proposal voting and recording pair
+observations each require their own startup flag.
 """
 from contextlib import contextmanager
 from copy import copy
@@ -16,6 +16,7 @@ import threading
 READ = frozenset({'records:read', 'evidence:read', 'answer:generate'})
 WRITE = frozenset({'records:write', 'relations:compare'})
 REVIEW = frozenset({'review:vote'})
+RECORD_REVIEW_EVENT = frozenset({'review:record_event'})
 
 
 def use_bundled_nltk_data():
@@ -42,21 +43,38 @@ class Settings:
     allow_write: bool = False
     allow_review: bool = False
     max_evidence: int = 256
+    answer_pipeline: str = "standard"
+    allow_record_review_event: bool = False
     capabilities: frozenset = field(init=False)
 
     def __post_init__(self):
+        if self.answer_pipeline not in ("standard", "adaptive", "history"):
+            raise ValueError("Unknown answer pipeline")
         self.root = Path(self.root)
         caps = set(READ)
         if self.allow_write:
             caps |= WRITE
         if self.allow_review:
             caps |= REVIEW
+        if self.allow_record_review_event:
+            caps |= RECORD_REVIEW_EVENT
         self.capabilities = frozenset(caps)
 
     @property
     def mock(self):
         """No model endpoint: mock LLM, tokenizer and embedding (development and tests)."""
         return self.model_url is None
+
+
+def pipeline_features(profile):
+    from team_memory.adapters.runtime import READBACK_FEATURES
+    if profile == 'standard':
+        return READBACK_FEATURES
+    if profile == 'history':
+        return (*READBACK_FEATURES, 'official_review')
+    if profile == 'adaptive':
+        return (*READBACK_FEATURES, 'history_answer', 'direct_answer')
+    raise ValueError('Unknown answer pipeline')
 
 
 def _model_key():
@@ -79,14 +97,18 @@ def parse(argv=None):
     p.add_argument('--model-name', default=env('TEAM_MEMORY_MODEL_NAME', 'Qwen3-8B'))
     p.add_argument('--tokenizer-path', default=env('TEAM_MEMORY_TOKENIZER'))
     p.add_argument('--embedding-path', default=env('TEAM_MEMORY_EMBEDDING'))
+    p.add_argument('--answer-pipeline', choices=('standard','adaptive','history'), default=env('TEAM_MEMORY_ANSWER_PIPELINE','standard'),
+                   help='select the standard, adaptive or history QA path')
     p.add_argument('--allow-write', action='store_true')
     p.add_argument('--allow-review', action='store_true')
+    p.add_argument('--allow-record-review-event', action='store_true')
     a = p.parse_args(argv)
     if a.model_url and not (a.tokenizer_path and a.embedding_path):
         p.error('--model-url needs --tokenizer-path and --embedding-path (local folders)')
     return Settings(root=a.root, workspace=a.workspace, principal=a.principal, model_url=a.model_url,
                     model_name=a.model_name, model_key=_model_key(), tokenizer_path=a.tokenizer_path, embedding_path=a.embedding_path,
-                    allow_write=a.allow_write, allow_review=a.allow_review)
+                    allow_write=a.allow_write, allow_review=a.allow_review, answer_pipeline=a.answer_pipeline,
+                    allow_record_review_event=a.allow_record_review_event)
 
 
 # ---- model components -------------------------------------------------------------
@@ -163,32 +185,52 @@ class Gateway:
     def __init__(self, settings):
         self.settings = settings
         self._gateway = None
+        self._review_gateway = None
         self._lock = threading.Lock()
+
+    def for_review_events(self):
+        """Official pair history only needs the authoritative records store."""
+        with self._lock:
+            if self._gateway is not None:
+                return self._gateway
+            if self._review_gateway is None:
+                from team_memory.adapters.gateway import GatewayAdapter
+                from team_memory.adapters.records import RecordsAdapter
+                s = self.settings
+                cache = s.root.parent / ('.module-cache-' + s.root.name)
+                self._review_gateway = GatewayAdapter(
+                    s.workspace, RecordsAdapter(s.root, s.workspace), None, None, None,
+                    journal_root=cache / 'gateway')
+            return self._review_gateway
 
     def get(self):
         with self._lock:
             if self._gateway is None:
-                from team_memory.adapters.runtime import connect, readers, READBACK_FEATURES
+                from team_memory.adapters.runtime import connect, readers
                 s = self.settings
                 parts = _mock_components() if s.mock else _model_components(s)
                 self._embed, self._tokenizer = parts['embed'], parts['tokenizer']
                 retrieval, answering = readers(llm=parts['llm'], embed_model=self._embed, tokenizer=self._tokenizer,
-                                                quality_features=READBACK_FEATURES)
+                                                quality_features=pipeline_features(s.answer_pipeline))
                 self._gateway = connect(s.root, workspace_id=s.workspace, retrieval_factory=retrieval,
                                         answering_factory=answering, generate=parts['generate'],
-                                        record_builder=parts['builder'], max_evidence=s.max_evidence)
+                                        record_builder=parts['builder'], max_evidence=s.max_evidence,
+                                        retrieval_profile='refocus' if s.answer_pipeline == 'history' else 'baseline')
+                self._gateway.history_pipeline = s.answer_pipeline == 'history'
+                self._gateway.retrieval.event_time = s.answer_pipeline != 'history'
+                self._gateway.retry_abstained = s.answer_pipeline == 'adaptive'
             return self._gateway
 
     @contextmanager
     def user_model(self, complete):
         from team_memory.adapters.answering import AnsweringAdapter
-        from team_memory.adapters.runtime import readers, READBACK_FEATURES
+        from team_memory.adapters.runtime import readers
         from .host import host_llm
         # Each request owns its transport. Retrieval and the records authority are shared.
         gw = copy(self.get())
         with host_llm(self._tokenizer, complete) as llm:
             _, factory = readers(llm=llm, embed_model=self._embed, tokenizer=self._tokenizer,
-                                 quality_features=READBACK_FEATURES)
+                                 quality_features=pipeline_features(self.settings.answer_pipeline))
             gw.user_answering = AnsweringAdapter(gw.workspace_id, factory,
                 gw.answering.cache_root.parent / 'answering-user', snapshot_loader=gw.records.snapshot)
             yield gw

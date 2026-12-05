@@ -77,20 +77,73 @@ def grounded(obj, body, stage):
     return True
 
 
-def classify(generate, pair, documents, *, full_context=None):
-    first, enhanced, antecedents = local_inputs(pair, documents)
-    if 'earlier' in first and full_context is not None:
-        first = enhanced = full_context(first)
-    obj = object_response(generate, prompts.FIRST, first)
+def comparison_format(pair_id):
+    row = dict(type='object', additionalProperties=False, required=['pair_id', 'kind', 'reason'],
+               properties=dict(pair_id=dict(type='string', enum=[pair_id]),
+                               kind=dict(type='string', enum=list(LABELS)),
+                               reason=dict(type='string', minLength=1)))
+    schema = dict(type='object', additionalProperties=False, required=['relations'],
+                  properties=dict(relations=dict(type='array', minItems=1, maxItems=1, items=row)))
+    return dict(type='json_schema', json_schema=dict(name='comparison', schema=schema))
+
+
+def validated_row(obj):
     rows = obj.get('relations')
     if set(obj) != {'relations'} or not isinstance(rows, list) or len(rows) != 1:
         raise ValueError('Expected exactly one result for the supplied claim pair')
     row = rows[0]
     if (not isinstance(row, dict) or set(row) != {'pair_id', 'kind', 'reason'}
-            or row['pair_id'] != pair['pair_id'] or row['kind'] not in LABELS
+            or row['kind'] not in LABELS
             or not isinstance(row['reason'], str) or not row['reason'].strip()):
         raise ValueError('Invalid claim-pair result')
+    return row
 
+
+def first_result(generate, body, pair_id, repairs):
+    try:
+        row = validated_row(object_response(generate, prompts.FIRST, body))
+    except json.JSONDecodeError as exc:
+        if repairs is None:
+            raise
+        # For audit only. A malformed response never supplies a judgment.
+        labels = re.findall(r'"kind"\s*:\s*"(\w+)"', exc.doc[:exc.pos])
+        original = labels[0] if len(labels) == 1 and labels[0] in LABELS else None
+        failure = 'malformed_json'
+    else:
+        if row['pair_id'] == pair_id:
+            return row
+        if repairs is None:
+            raise ValueError('Invalid claim-pair result')
+        original = row['kind']
+        failure = 'id_mismatch'
+
+    audit = dict(pair_id=pair_id, repair=failure, original_kind=original,
+                 kind=None, changed=None, final_kind=None)
+    repairs.append(audit)
+
+    def constrained(prompt, content):
+        return generate(prompt, content, response_format=comparison_format(pair_id))
+
+    row = validated_row(object_response(constrained, prompts.FIRST, body))
+    if row['pair_id'] != pair_id:
+        raise ValueError('Invalid claim-pair result')
+    audit.update(kind=row['kind'], changed=None if original is None else original != row['kind'])
+    return row
+
+
+def classify(generate, pair, documents, *, full_context=None, repairs=None):
+    first, enhanced, antecedents = local_inputs(pair, documents)
+    if 'earlier' in first and full_context is not None:
+        first = enhanced = full_context(first)
+    offset = len(repairs) if repairs is not None else 0
+    row = first_result(generate, first, pair['pair_id'], repairs)
+    result = refine(generate, pair, row, first, enhanced, antecedents)
+    if repairs is not None and len(repairs) > offset:
+        repairs[offset]['final_kind'] = result['kind']
+    return result
+
+
+def refine(generate, pair, row, first, enhanced, antecedents):
     def recheck(stage, body):
         try:
             return object_response(generate, stage, body)
