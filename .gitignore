@@ -29,3 +29,14 @@ results/preview/index.html
 
 # Incomplete local packaging attempts are preserved locally, not release artifacts.
 results/reference-audit/*-prepare-incomplete*/
+
+# Bulk evaluation archives, runtime traces, and private grading keys
+*.json.gz
+*.tar.gz
+evaluation/final_mcp_v2/fm*/
+evaluation/final_mcp_v2/*/private.jsonl
+evaluation/final_mcp_v2/*/human_audit_key.jsonl
+evaluation/final_mcp_v2/*/blind.jsonl
+evaluation/final_mcp_v2/*/index.jsonl
+evaluation/final_mcp_v2/*/input-*.jsonl
+evaluation/final_mcp_v2/*/answers-*.jsonl

@@ -40,9 +40,13 @@ class Settings:
     allow_write: bool = False
     allow_review: bool = False
     max_evidence: int = 256
+    manager: str | None = None
+    expand_history: bool = True
     capabilities: frozenset = field(init=False)
 
     def __post_init__(self):
+        if self.manager is not None and not self.manager.strip():
+            raise ValueError('Specify a nonempty team manager')
         self.root = Path(self.root)
         caps = set(READ)
         if self.allow_write:
@@ -77,6 +81,10 @@ def parse(argv=None):
     p.add_argument('--model-name', default=env('TEAM_MEMORY_MODEL_NAME', 'Qwen3-8B'))
     p.add_argument('--tokenizer-path', default=env('TEAM_MEMORY_TOKENIZER'))
     p.add_argument('--embedding-path', default=env('TEAM_MEMORY_EMBEDDING'))
+    p.add_argument('--manager', default=env('TEAM_MEMORY_MANAGER'),
+                   help='enable v2 managed updates (whole,sent + bidirectional graph) for this manager')
+    p.add_argument('--no-expand-history', action='store_true',
+                   help='do not follow approved/rejected transitions outside retrieved evidence')
     p.add_argument('--allow-write', action='store_true')
     p.add_argument('--allow-review', action='store_true')
     a = p.parse_args(argv)
@@ -84,7 +92,8 @@ def parse(argv=None):
         p.error('--model-url needs --tokenizer-path and --embedding-path (local folders)')
     return Settings(root=a.root, workspace=a.workspace, principal=a.principal, model_url=a.model_url,
                     model_name=a.model_name, model_key=_model_key(), tokenizer_path=a.tokenizer_path, embedding_path=a.embedding_path,
-                    allow_write=a.allow_write, allow_review=a.allow_review)
+                    allow_write=a.allow_write, allow_review=a.allow_review,
+                    manager=a.manager, expand_history=not a.no_expand_history)
 
 
 # ---- model components -------------------------------------------------------------
@@ -115,7 +124,7 @@ def _mock_components():
         def metadata(self):
             return LLMMetadata(context_window=32768, num_output=1024, is_chat_model=True, model_name='mock')
 
-    generate = lambda system, prompt: '{"relations": []}'
+    generate = lambda system, prompt, **extra: '{"relations": []}'
     return dict(llm=SizedMockLLM(max_tokens=1024), embed=MockEmbedding(embed_dim=8), tokenizer=MockTokenizer(),
                 generate=generate, builder=None)
 
@@ -163,9 +172,15 @@ class Gateway:
     def get(self):
         with self._lock:
             if self._gateway is None:
-                from team_memory.adapters.runtime import connect, readers
+                from team_memory.adapters.runtime import connect, connect_managed, readers
                 s = self.settings
                 parts = _mock_components() if s.mock else _model_components(s)
+                if s.manager is not None:
+                    self._gateway = connect_managed(
+                        s.root, workspace_id=s.workspace, manager=s.manager, llm=parts['llm'],
+                        embed_model=parts['embed'], tokenizer=parts['tokenizer'],
+                        generate=parts['generate'], record_builder=None, max_evidence=s.max_evidence)
+                    return self._gateway
                 retrieval, answering = readers(llm=parts['llm'], embed_model=parts['embed'], tokenizer=parts['tokenizer'])
                 self._gateway = connect(s.root, workspace_id=s.workspace, retrieval_factory=retrieval,
                                         answering_factory=answering, generate=parts['generate'],

@@ -4,6 +4,7 @@ from team_memory.contracts.validation import check_snapshot, check_span
 from team_memory.review.claim_relation import classify
 from team_memory.storage.objects import Store
 from team_memory.review.state import view
+from team_memory.review import managed_comparison
 from .base import Adapter, Failure, issue
 from .legacy import FrozenStore, envelope, native_objects
 
@@ -29,6 +30,19 @@ class RelationsAdapter(Adapter):
                 raise Failure('INVALID_INPUT', 'History spans must follow ranked source IDs')
             for span in spans:
                 check_span(span, sources)
+
+        whole_context = managed_comparison.whole_context()
+        if whole_context is not None:
+            from team_memory.review.whole import compare
+            audit, manager = whole_context
+            try:
+                result = compare(self.generate, payload, sources, audit, manager)
+            except TimeoutError as exc:
+                raise Failure('MODEL_TIMEOUT', 'Document comparison timed out') from exc
+            except Exception as exc:
+                raise Failure('MODEL_OUTPUT_INVALID', 'Invalid document comparison') from exc
+            self.diagnostics.put('comparison_diagnostics', dict(result=result, whole=audit, errors=[]))
+            return result, []
 
         result = dict(snapshot_id=snapshot['id'], judgments=[], candidates=[])
         errors = []
@@ -63,7 +77,9 @@ class RelationsAdapter(Adapter):
                     parts = claim_parts(pair, side)
                     selected[side] = {'quote': ' '.join(p['quote'] for p in parts)}
                 try:
-                    row = classify(self.generate, selected, docs, full_context=lambda body: full_context(body, pair))
+                    def baseline():
+                        return classify(self.generate, selected, docs, full_context=lambda body: full_context(body, pair))
+                    row = managed_comparison.compare(self.generate, selected, docs, baseline)
                 except TimeoutError:
                     errors.append(issue('MODEL_TIMEOUT', 'Comparison timed out', key))
                     continue

@@ -1,0 +1,259 @@
+{
+  "module1_history_search": {
+    "pos_steps": 120,
+    "multifact_pos": 60,
+    "partial_reject_coexist_step1_pos": 15,
+    "pos_hit": 120,
+    "multifact_hit": 60,
+    "partial_reject_coexist_step1_hit": 15,
+    "scale_pos": 60,
+    "chain_2hop_drift_step1_pos": 15,
+    "scale_hit": 60,
+    "chain_2hop_drift_step1_hit": 15,
+    "chain_2hop_drift_step2_pos": 15,
+    "chain_2hop_drift_step2_hit": 15,
+    "scale_retain_step1_pos": 15,
+    "scale_retain_step1_hit": 15,
+    "partial_adopt_sibling_step1_pos": 15,
+    "partial_adopt_sibling_step1_hit": 15,
+    "partial_adopt_target_step1_pos": 15,
+    "partial_adopt_target_step1_hit": 15,
+    "partial_retain_target_step1_pos": 15,
+    "partial_retain_target_step1_hit": 15,
+    "scale_adopt_drift_step1_pos": 15,
+    "scale_adopt_drift_step1_hit": 15
+  },
+  "module2_screen": {
+    "B0": {
+      "tp": 96,
+      "fp": 11,
+      "fn": 24,
+      "precision": 0.897196261682243,
+      "recall": 0.8,
+      "f1": 0.8458149779735684,
+      "exact_steps": 100,
+      "total_steps": 135,
+      "neg_fp": 9,
+      "neg_steps": 15
+    },
+    "B1": {
+      "tp": 120,
+      "fp": 31,
+      "fn": 0,
+      "precision": 0.7947019867549668,
+      "recall": 1.0,
+      "f1": 0.8856088560885608,
+      "exact_steps": 105,
+      "total_steps": 135,
+      "neg_fp": 12,
+      "neg_steps": 15
+    },
+    "B2": {
+      "tp": 93,
+      "fp": 8,
+      "fn": 27,
+      "precision": 0.9207920792079208,
+      "recall": 0.775,
+      "f1": 0.8416289592760181,
+      "exact_steps": 100,
+      "total_steps": 135,
+      "neg_fp": 8,
+      "neg_steps": 15
+    },
+    "M1v2": {
+      "tp": 117,
+      "fp": 7,
+      "fn": 3,
+      "precision": 0.9435483870967742,
+      "recall": 0.975,
+      "f1": 0.9590163934426231,
+      "exact_steps": 125,
+      "total_steps": 135,
+      "neg_fp": 0,
+      "neg_steps": 0
+    },
+    "M2v2": {
+      "tp": 115,
+      "fp": 8,
+      "fn": 5,
+      "precision": 0.9349593495934959,
+      "recall": 0.9583333333333334,
+      "f1": 0.9465020576131687,
+      "exact_steps": 123,
+      "total_steps": 135,
+      "neg_fp": 5,
+      "neg_steps": 15
+    }
+  },
+  "module3_grounding": {
+    "screened_pos": 115,
+    "bind_fail_pos": 4,
+    "bound_pos": 111,
+    "exact_span": 109,
+    "bound_as_reconsider": 2,
+    "span_match_reconsider": 2
+  },
+  "module4_retrieval": {
+    "overall": {
+      "queries": 165,
+      "direct_hit": 150,
+      "seed_hit": 165
+    },
+    "by_cat": {
+      "chain_2hop_drift::current": {
+        "n": 15,
+        "seed": 15
+      },
+      "partial_adopt_sibling::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "partial_adopt_target::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "partial_adopt_target::secondary": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "partial_reject_coexist::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "partial_reject_coexist::secondary": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "partial_retain_target::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "scale_adopt_drift::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "scale_coexist::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "scale_coexist::secondary": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      },
+      "scale_retain::current": {
+        "n": 15,
+        "direct": 15,
+        "seed": 15
+      }
+    }
+  },
+  "module5_selector": {
+    "current_n": 120,
+    "current_content": 118,
+    "current_citation": 111,
+    "current_both": 111,
+    "secondary_n": 45,
+    "secondary_content": 45,
+    "secondary_citation": 38,
+    "secondary_both": 38,
+    "current_overinclude": 7,
+    "secondary_overinclude": 7,
+    "coexist_overinclude": 10,
+    "aux_ok": 103,
+    "aux_n": 105
+  },
+  "module6_failure_attribution": {
+    "select_citation_overinclude": 9,
+    "select_citation_overinclude::scale_retain": 1,
+    "select_sent_bind_fail": 1,
+    "select_sent_bind_fail::chain_2hop_drift": 1,
+    "select_citation_overinclude::scale_coexist": 5,
+    "select_citation_overinclude::partial_reject_coexist": 3,
+    "screen_miss": 4,
+    "screen_miss::partial_reject_coexist": 1,
+    "select_wrong_or_missing": 1,
+    "select_wrong_or_missing::chain_2hop_drift": 1,
+    "screen_miss::scale_retain": 3
+  },
+  "module7_stage_cost": {
+    "B0": {
+      "write_stage": [
+        135,
+        150529
+      ],
+      "read_stage": [
+        165,
+        180784
+      ],
+      "seed": [
+        0,
+        0
+      ]
+    },
+    "B1": {
+      "write_stage": [
+        135,
+        165113
+      ],
+      "read_stage": [
+        165,
+        282999
+      ],
+      "seed": [
+        0,
+        0
+      ]
+    },
+    "B2": {
+      "write_stage": [
+        135,
+        156400
+      ],
+      "read_stage": [
+        165,
+        177352
+      ],
+      "seed": [
+        0,
+        0
+      ]
+    },
+    "M1v2": {
+      "write_stage": [
+        259,
+        155403
+      ],
+      "read_stage": [
+        165,
+        140761
+      ],
+      "seed": [
+        0,
+        0
+      ]
+    },
+    "M2v2": {
+      "write_stage": [
+        258,
+        154636
+      ],
+      "read_stage": [
+        165,
+        139751
+      ],
+      "seed": [
+        0,
+        0
+      ]
+    }
+  }
+}

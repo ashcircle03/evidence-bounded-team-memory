@@ -1,47 +1,213 @@
-# records + retrieval + answering (Evidence-Bounded Team Memory)
+# Evidence-Bounded Team Memory (v2.0.0)
 
-이 브랜치에는 **records·retrieval·answering 모듈과 실행에 필요한 의존 파일만** 있다.
-records는 `records` 브랜치의 최신본, retrieval은 `main`의 최신본(PR #4, 2026-11-22)이다.
-answering은 main 최신본을 `answering/`으로 모은 것이다. relations·gateway 포트, 평가·테스트·문서·결과는 `main`에 있다. 이 브랜치는 main으로 그대로 합치는 용도가 아니다.
+> **Zero-Extraction Sentence-Span Grounding + Bidirectional State Graph over MCP**  
+> 팀의 의사결정·수정·충돌 이력을 원문 문장 스팬 단위로 추적하고, 관리자(`--manager`) 승인 상태에 따라 검증된 근거 패킷만 반환하는 **MCP 기반 팀 메모리 시스템**입니다.
 
-- **records**: 팀 기록의 원문·출처·위치를 보존하고, 원문 구절 위치로 주장·조건·이유·시간·대상을 연결해 저장한다.
-- **retrieval**: records snapshot을 색인하고, 질문에 맞는 근거 묶음을 만들고(`evidence.retrieve`), 등록 시 비교할 과거 기록 후보를 찾는다(`history.search`). 회의록 후보는 앞 발화로 재순위한다.
-- **answering**: 받은 근거 묶음만으로 답변을 만든다. 근거 완전성 검사, 조건별 구조화 답변, 문장별 인용 소유권, 근거 없으면 답변 보류. 추가 전략(ConflictScore·AQA·인용 보정)은 `answering/strategies/`.
+![System Architecture v2](docs/assets/system_architecture_v2.svg)
 
-## 구성
+---
+
+## 1. 왜 v2인가? (문제 정의와 핵심 아이디어)
+
+일반 RAG는 팀 문서가 수정·충돌·반려될 때 두 가지 치명적 문제를 겪습니다.
+1. **거버넌스 붕괴**: 아직 팀장 승인이 나지 않은 제안(`pending`)이나 기각된 문서(`rejected`)가 최신 유효 정책인 것처럼 답변에 섞입니다.
+2. **문맥 오염과 토큰 폭발**: 다중 사실(multi-fact) 문서 일부만 바뀌었을 때 기존 문서와 새 문서 전체를 동시에 검색·주입해 호스트 LLM 컨텍스트를 낭비하고 연쇄 정정(2-hop drift)을 놓칩니다.
+
+**v2.0.0**은 쓰기 시점의 불안정한 구조 추출을 없애고(**Zero-Extraction**), 비교·탐색 책임을 아래 두 메커니즘으로 재설계했습니다.
+
+- **2단계 문장-스팬 비교 (`whole,sent`)**: 새 기록 등록 시 `history.search`로 찾은 후보 문서에 대해 `SCREEN`(변경/충돌 문서 선별) → `SELECT_SENT`(변경된 정확한 원문 문장 스팬 바인딩)를 수행합니다. 다중 사실 문서에서 수정되지 않은 다른 문장은 보존됩니다.
+- **양방향 상태 그래프 (`evidence_packet.py`)**: 질의 시 검색된 앵커 스팬을 기준으로 `approved` 후속 정정은 **정방향(Forward)** 으로 따라가 최신 확정 본문을 찾고, `rejected`/`pending` 제안은 **역방향(Backward Fallback)** 으로 직전 유효 원문을 복구합니다. 분기(fork)나 순환(cycle)이 발견되면 임의로 고르지 않고 보류(`abstained`)합니다.
+- **MCP 경량 전달 (`get_evidence`)**: 전체 문서 덩어리 대신 현재 유효 스팬·상태 이력·충돌 정보를 담은 컴팩트 JSON 패킷을 반환해 호스트 모델의 토큰 소모를 줄이고 정확도를 높입니다.
+
+---
+
+## 2. 아키텍처 및 코드 지도 (4-Module Pure v2)
+
+팀원이 코드를 바로 찾아보고 수정할 수 있도록 핵심 4개 모듈과 어댑터·MCP 게이트웨이만 남겼습니다.
+
 ```text
 team_memory/
-├── records/                 records 모듈 (추출·정렬·검증·조건 보정, 2단계·압축·공통 표현은 선택)
-├── retrieval/               retrieval 모듈: retriever.py(Retriever 색인·검색), stages.py, reranking.py,
-│                            review_evidence.py, indexing.py, feedback.py — answering을 import하지 않음
-│                            — 지도: team_memory/retrieval/README.md
-├── answering/               answering 모듈: generation.py(ReferenceQA = Retriever + 답변 생성), pipeline.py,
-│                            scoped.py, context.py, fallback.py, prompts.py, strategies/ — 지도: team_memory/answering/README.md
-├── adapters/                포트: records.py, retrieval.py, answering.py / 공용: legacy.py, reader_bridge.py, base.py
-├── storage/, store.py       불변 저장 (store.py는 과거 해시에 묶인 고정 파일)
-├── review/                  state.py 제안·승인 상태, policy.py 검토 정책
-├── experiments/readers/     answering 전략이 import하는 실험 리더 (기본 경로 밖)
-├── _vendor/                 외부 구현 (alce, attribute_first, conflictscore, langchain_citation) + LICENSE·NOTICE
-└── contracts/               팀 공통 스키마·검증·포트 (main 최신본 + records 영수증 검사 수정)
+├── records/                 # [Module 1] 불변 원문 저장, 문장 분절·레이아웃 (v2 managed는 record_builder=None)
+├── review/                  # [Module 2] Relation / Review
+│   ├── whole.py             #   SCREEN → SELECT_SENT 2단계 문장-스팬 비교기
+│   ├── managed.py           #   whole / pair / single 기반 검토 제안 생성
+│   ├── managed_comparison.py#   PLAN1_FLAGS('sent', 'whole') 정책 컨텍스트 제어
+│   ├── claim_relation.py    #   주장 관계 정규화 및 근거 인용 검증
+│   └── state.py, policy.py  #   pending / approved / rejected / review_conflict 상태 전이
+├── retrieval/               # [Module 3] Retrieval
+│   ├── retriever.py         #   BM25 + Dense 임베딩 하이브리드 색인/검색
+│   ├── stages.py, reranking.py, review_evidence.py
+│   └── indexing.py, feedback.py
+├── answering/               # [Module 4] State Graph & Answering
+│   ├── evidence_packet.py   #   양방향 상태 그래프 순회(Forward/Backward/Fork Abstain) & 패킷 구성
+│   ├── pipeline.py, generation.py, prompts.py, context.py, fallback.py, scoped.py
+│   └── strategies/          #   attribution / checking / citations
+├── mcp_gateway/             # MCP stdio 서버 및 도구 계층
+│   ├── server.py            #   FastMCP(MCPServer) 도구 등록 및 권한 분기
+│   ├── managed.py           #   v2 managed_tools (get_evidence, add_record, review)
+│   ├── config.py            #   CLI 인자 파싱, Mock / vLLM + HuggingFace 임베딩 초기화
+│   └── render.py            #   사람/클라이언트용 응답 포맷터
+├── adapters/                # 포트 어댑터 & 실행 조립
+│   ├── runtime.py           #   connect_managed(v2 기본: whole,sent + record_builder=None) / connect
+│   ├── gateway.py           #   멱등성 저널, 관리자 권한 검사, ingest/ask/review 오케스트레이션
+│   ├── records.py, relations.py, retrieval.py, answering.py, reader_bridge.py, ablation.py, legacy.py
+├── contracts/               # 포트 인터페이스, 입출력 스키마, 참조 무결성 검증
+└── storage/                 # 해시 기반 객체 저장소(objects.py), 파일 락(portable.py), 원문/검증 로그
 ```
-main의 `readers/`를 `retrieval/`(검색)과 `answering/`(답변 생성)으로 나눴다. 의존 방향은 answering → retrieval 한쪽뿐이다.
-main과 경로가 다르다 (원래 위치는 retrieval/README.md, answering/README.md).
 
-## 설치
-Python 3.11 이상, Linux (`adapters/records.py`가 `fcntl`을 쓴다).
-```sh
-pip install -e '.[reference,dev]'
-python -m nltk.downloader -d ~/nltk_data punkt_tab stopwords
+### 의존 방향 요약
+- **런타임 조립**: `mcp_gateway/server.py` → `mcp_gateway/managed.py` + `adapters/runtime.py(connect_managed)` → `adapters/gateway.py`
+- **쓰기(Ingest) 경로**: `GatewayAdapter.ingest` → `RecordsAdapter` → `RetrievalAdapter(history.search)` → `RelationsAdapter` + `review/whole.py(SCREEN → SELECT_SENT)` → `proposal.submit(pending)`
+- **질의(Read) 경로**: `get_evidence` → `RetrievalAdapter(evidence.retrieve)` → `answering/evidence_packet.py(양방향 상태 그래프 해석, expand=True)` → 호스트 LLM 또는 `AnsweringAdapter(ask)`
+
+---
+
+## 3. 빠른 시작 (Quickstart)
+
+### 3.1 설치 (Python 3.11+)
+```bash
+git clone https://github.com/ashcircle03/evidence-bounded-team-memory.git
+cd evidence-bounded-team-memory
+
+python3 -m venv .venv
+source .venv/bin/activate
+
+pip install -e ".[dev]"
+pip install -e ".[mcp]"        # 또는 pip install -r requirements-mcp.txt
+pip install -e ".[reference]"  # 로컬 Qwen/vLLM + HuggingFace 임베딩 사용 시
 ```
-NLTK 3.10 이상은 다른 계정 소유의 데이터 폴더를 읽지 않는다. 본인 소유 폴더를 쓴다.
 
-## records 기본값
-| 옵션 | 기본값 | 의미 |
-|---|---|---|
-| `repair_conditions` | True | 조건절·then·문헌 번호·결과절 조각 중복을 원문 규칙으로 보정 |
-| `isolate_invalid` | True | 잘못된 행만 빼고 사유를 diagnostics에 남김 |
-| `alignment` | `'token'` | `'source'`: 글자 단위 고유 위치 정렬 |
-| `RecordsAdapter(storage=)` | `'full'` | `'compact'`: quote·edges를 읽을 때 복원 |
+> **macOS / NLTK 참고**: NLTK 3.10+ 환경에서 타 계정 소유의 `nltk_data` 경로 에러가 나면 본인 소유의 `nltk_data`를 지정하거나 (`NLTK_DATA=~/nltk_data`), `python -m nltk.downloader -d ~/nltk_data punkt_tab stopwords`로 내려받아 실행하세요.
 
-records 검증(공개 개발셋, 팀원 Slurm 124911과 같은 조건): 원문·출처·위치 보존 1,049/1,049, 조건 정밀도 67.4% → 88.0%,
-조건 복구 29/49 → 44/49, QA 20문항 답·근거 20/20 유지. retrieval 평가는 main의 `evaluation/retrieval_dataset/`를 본다.
+### 3.2 테스트 실행
+```bash
+PYTHONPATH=. pytest -v
+```
+- 전체 단위/통합 테스트 `tests/` (`69`개 핵심 케이스 + `mcp` SDK 설치 시 MCP delivery E2E `2`개)를 검증합니다.
+- `test_managed_mcp_delivery.py`의 2개 MCP E2E 테스트는 `mcp>=2.0` 패키지가 설치된 환경에서 함께 실행됩니다.
+
+### 3.3 MCP 서버 실행
+
+#### (A) 오프라인 Mock 모드 (로컬 개발·연동 확인용)
+```bash
+python -m team_memory.mcp_gateway.server \
+  --root ./team-records \
+  --workspace team \
+  --principal lead \
+  --manager lead \
+  --allow-write \
+  --allow-review
+```
+
+#### (B) 로컬 vLLM(`Qwen3-8B`) + 임베딩 모델 연동 (v2 프로덕션 권장)
+vLLM OpenAI 호환 서버(`http://127.0.0.1:8000/v1`)와 로컬 HuggingFace 토크나이저/임베딩 폴더를 지정합니다.
+```bash
+python -m team_memory.mcp_gateway.server \
+  --root ./team-records \
+  --workspace team \
+  --principal lead \
+  --manager lead \
+  --allow-write \
+  --allow-review \
+  --model-url http://127.0.0.1:8000/v1 \
+  --model-name Qwen3-8B \
+  --tokenizer-path /path/to/Qwen3-8B \
+  --embedding-path /path/to/bge-or-minilm
+```
+
+주요 옵션 (`team_memory/mcp_gateway/config.py`):
+- `--manager <이름>`: v2 managed 모드(`whole,sent` + 양방향 상태 그래프) 활성화 및 최종 승인 권한자 지정
+- `--allow-write` / `--allow-review`: 쓰기(`add_record`) 및 검토(`review`) 도구 노출 제어 (기본값은 읽기 전용)
+- `--no-expand-history`: 검색된 증거 바깥의 승인/거절 이력 추적 비활성화 (ablation `M1v2` 비교용)
+- `TEAM_MEMORY_MODEL_KEY` / `TEAM_MEMORY_MODEL_KEY_FILE`: vLLM API 키 전달용 환경변수
+
+### 3.4 MCP 클라이언트 설정 예시 (Claude / Codex / Antigravity 등)
+```json
+{
+  "mcpServers": {
+    "team-memory": {
+      "command": "/path/to/.venv/bin/python",
+      "args": [
+        "-m", "team_memory.mcp_gateway.server",
+        "--root", "/path/to/team-records",
+        "--workspace", "team",
+        "--principal", "lead",
+        "--manager", "lead",
+        "--allow-write",
+        "--allow-review"
+      ]
+    }
+  }
+}
+```
+
+### 3.5 핵심 MCP 도구
+| 도구 | 권한 | 설명 |
+| :--- | :---: | :--- |
+| `get_evidence(question)` | Read | **(v2 핵심)** 현재 유효 claims, 원문 문장 스팬, 관련 review 상태 전이(`approved`/`pending`/`rejected`), 진단 정보를 구조화 JSON으로 반환 |
+| `ask(question, conditions?)` | Read | 백엔드 모델(`AnsweringAdapter`)이 직접 인용 기반 답변 또는 조건부 답변/보류(`abstained`) 생성 |
+| `search(question, limit?)` | Read | 답변 생성 없이 관련 근거 패시지만 조회 |
+| `get_source(source_id)` | Read | 인용된 원문 기록 전체 본문 조회 |
+| `list_proposals(status?)` | Read | `pending` / `approved` / `rejected` / `informational` 제안 목록 조회 |
+| `add_record(text, speaker, location, observed_at?)` | `--allow-write` | 새 기록 저장 + 과거 후보와 자동 비교 후 정정/충돌 제안 생성 (idempotent) |
+| `review(proposal_id, choice)` | `--allow-review` + `--manager` | 관리자가 `pending` 제안을 `approve` 또는 `reject`로 확정 (팀원은 호출 불가) |
+
+---
+
+## 4. 검증된 벤치마크 결과 (`test_v2`, `n = 120`)
+
+모든 정량 수치는 동결된 평가 데이터셋(`evaluation/final_mcp_v2/test_v2.jsonl`, Aurora 클러스터 Job `133448`, 로컬 백엔드 `Qwen3-8B`) 기준 결과입니다. 상세 분석과 시나리오별 분해는 [REPORT_V2.md](evaluation/final_mcp_v2/REPORT_V2.md)를 확인하세요.
+
+### 4.1 엔드-투-엔드 비교 (`test_v2_eval`, `n = 120`)
+이중 블라인드 심판 패널(합의도 `content 1.000 / citation 0.9803`) 기준 백엔드 답변 성능:
+
+| 방식 (Arm) | 설명 | 통과 (`n=120`) | 정답률 | vs `M2v2` 차이 | 백엔드 토큰 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **`M2v2` (Ours)** | `whole,sent` + `expand=True` | **105 / 120** | **87.5%** | — | **2,453 (0.89x)** |
+| `M1v2` (No-Expand) | `whole,sent` + `expand=False` | 93 / 120 | 77.5% | `-10.00pp` (CI `[+4.17, +16.67]`) | — |
+| `B1` (Chunk RAG) | 고정 청크 검색 RAG | 83 / 120 | 69.2% | `-18.33pp` | 3,734 (1.35x) |
+| `B0` (Whole RAG) | 원문 전체 검색 RAG | 74 / 120 | 61.7% | `-25.83pp` | 2,761 (1.00x) |
+| `B2` (Single-Doc) | 단일 문서 최신값만 사용 | 42 / 120 | 35.0% | `-52.50pp` | — |
+
+### 4.2 호스트 모델 답변 성능 (`user_v2_claims` & `user_v2_full`)
+MCP 클라이언트의 호스트 모델이 도구가 돌려준 컨텍스트만 보고 최종 응답을 생성할 때의 품질과 토큰 효율:
+
+| 평가 모드 | `M2v2` (Ours) | `B1` (Chunk RAG) | `B0` (Whole RAG) | `B2` (Single) | 핵심 포인트 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`user_v2_claims`** (주장 정합성) | **117 / 120 (97.5%)** | 73 / 120 (60.8%) | 65 / 120 (54.2%) | 50 / 120 (41.7%) | `multifact_partial` 60/60, `scale` 57/60 |
+| **`user_v2_full`** (전체 대화) | **118 / 120 (98.3%)** | 111 / 120 (92.5%) | 96 / 120 (80.0%) | 46 / 120 (38.3%) | 평균 **230.7 tok** (`scale` 252.7 vs `B1` 2499.0 = **9.9x 절감**) |
+
+### 4.3 모듈별 분해 평가 (`module_eval_summary.json`)
+| 단계 | 모듈 | 지표 | 결과 |
+| :--- | :--- | :--- | :---: |
+| Write-1 | `history.search` | Recall@5 (`n = 120`) | **120 / 120 (100.0%)** |
+| Write-2 | `whole.screen` | 문서 선별 P / R / F1 | **93.5% / 95.8% / 94.7%** (`ExactSteps 123/135`) |
+| Write-3 | `whole._ground` (`SELECT_SENT`) | Bind / Exact 문장 일치 | **111 / 115 (96.5%)** / **109 / 111 (98.2%)** (허위 형제 링크 `0`) |
+| Read-1 | `evidence.retrieve @ A2` | Chain-Seed / Direct | **165 / 165 (100.0%)** / **150 / 165 (90.9%)** |
+| Read-2 | `_select` Oracle | Auxiliary 정확도 | **103 / 105 (98.1%)** |
+| Read-3 | `expand=True` 효과 | `chain_2hop_drift` / `hist4` | **13 / 15** vs `M1v2 0 / 15`, `hist4` **28 / 30** vs `18 / 30` |
+
+---
+
+## 5. 벤치마크 재현 및 문서
+
+`evaluation/final_mcp_v2/` 디렉터리에 데이터셋 무결성 체크섬, 실행/채점 스크립트, 블라인드 인간 감사 시트가 포함되어 있습니다.
+
+```bash
+# 1) 데이터셋 무결성 확인
+cd evaluation/final_mcp_v2
+shasum -a 256 -c data_v2.sha256
+
+# 2) 모듈별 분해 평가 리포트 확인 (원본 요약 JSON 포함)
+cat module_eval_summary.json
+
+# 3) 블라인드 인간 감사 시트 (40건 계층 샘플) 채점
+# test_v2_eval/human_audit_sheet.md 에 판정 기입 후:
+python3 human_audit.py score test_v2_eval/human_audit_sheet.md
+```
+
+- 상세 분석 보고서: [evaluation/final_mcp_v2/REPORT_V2.md](evaluation/final_mcp_v2/REPORT_V2.md)
+- 모듈 평가 요약: [evaluation/final_mcp_v2/module_eval_summary.json](evaluation/final_mcp_v2/module_eval_summary.json)
+- 인간 감사 시트: [evaluation/final_mcp_v2/test_v2_eval/human_audit_sheet.md](evaluation/final_mcp_v2/test_v2_eval/human_audit_sheet.md)
+- 변경 이력: [CHANGELOG.md](CHANGELOG.md)
+- 기여 가이드: [CONTRIBUTING.md](CONTRIBUTING.md)

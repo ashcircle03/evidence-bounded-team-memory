@@ -4,11 +4,12 @@ Tools are a thin transport over GatewayAdapter (adapters/runtime.py); every judg
 (extraction, retrieval, comparison, answering) stays in the modules. Identity and
 capabilities come from the server settings (config.py), never from tool arguments.
 
-  python -m team_memory.mcp_gateway.server --root <records folder> [--allow-write] [--allow-review]
+  python -m team_memory.mcp_gateway.server --root <records folder> [--manager <team manager>] [--allow-write] [--allow-review]
       [--model-url http://127.0.0.1:8000/v1 --tokenizer-path <dir> --embedding-path <dir>]
 """
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
+import json
 import sys
 
 from mcp.server import MCPServer
@@ -48,6 +49,27 @@ def build_server(settings):
 
     def notes(result):
         return ''.join(f'\n주의 {e["code"]}: {e["message"]}' for e in result['errors'])
+
+    def managed(name, **arguments):
+        from team_memory.adapters.base import Failure
+        from team_memory.mcp_gateway.managed import managed_tools
+        with redirect_stdout(sys.stderr):
+            try:
+                invoke = managed_tools(gateway.get(), context(), expand=settings.expand_history)
+                result = invoke(name, **arguments)
+            except Failure as exc:
+                raise ToolError(f'{exc.issue["code"]}: {exc}') from exc
+        if result.get('status') in ('invalid', 'error'):
+            raise ToolError('; '.join(f'{e["code"]}: {e["message"]}' for e in result['errors']))
+        return result
+
+    @mcp.tool(annotations=read_only)
+    def get_evidence(question: str) -> str:
+        """Read current claims, exact source spans, related review effects and distinct historical context.
+        Use the returned JSON directly to answer the natural-language question. No continuation is needed.
+        Claims are scoped to this snapshot. Missing evidence or decisions do not prove absence.
+        """
+        return json.dumps(managed('get_evidence', question=question), ensure_ascii=False)
 
     @mcp.tool()
     def ping(text: str) -> str:
@@ -111,18 +133,21 @@ def build_server(settings):
             source = public_source(dict(owner=settings.principal, observed_at=when,
                                         source=dict(speaker=speaker, location=location, text=text)))
             gw = gateway.get()
-            if any(s['id'] == source['id'] for s in snapshot()['sources']):
+            if settings.manager is not None:
+                result = managed('add_record', text=text, speaker=speaker, location=location, observed_at=when)
+            elif any(s['id'] == source['id'] for s in snapshot()['sources']):
                 # The ingest journal binds a key to its first payload (including the revision
                 # it was sent at), so an identical record is answered here, not re-sent.
                 return f'이미 있던 기록: source {source["id"][:12]} (새로 저장하지 않음)'
-            for attempt in (1, 2):
-                payload = dict(source=source, idempotency_key='mcp:' + source['id'], expected_revision=snapshot()['revision'])
-                try:
-                    result = call(gw, 'gateway.ingest', payload, 'ingest-' + source['id'])
-                    break
-                except ToolError as exc:
-                    if attempt == 2 or 'STALE_SNAPSHOT' not in str(exc):
-                        raise
+            else:
+                for attempt in (1, 2):
+                    payload = dict(source=source, idempotency_key='mcp:' + source['id'], expected_revision=snapshot()['revision'])
+                    try:
+                        result = call(gw, 'gateway.ingest', payload, 'ingest-' + source['id'])
+                        break
+                    except ToolError as exc:
+                        if attempt == 2 or 'STALE_SNAPSHOT' not in str(exc):
+                            raise
             data = result['data']
             lines = [f'저장됨: source {source["id"][:12]} (revision {data["receipt"]["snapshot"]["revision"]}'
                      f'{", 이미 있던 기록" if data["receipt"]["replayed"] else ""})']
@@ -139,6 +164,10 @@ def build_server(settings):
             """Approve or reject a proposal on one of your own records. choice: approve or reject."""
             if choice not in ('approve', 'reject'):
                 raise ToolError('choice must be approve or reject')
+            if settings.manager is not None:
+                result = managed('review', proposal_id=proposal_id, choice=choice)
+                pid = result['data']['object_id']
+                return f'{pid[:12]}: {choice} 반영됨 (revision {result["data"]["snapshot"]["revision"]})' + notes(result)
             rows = [p for p in snapshot()['proposals'] if p['id'].startswith(proposal_id)]
             if len(rows) != 1:
                 raise ToolError(f'{len(rows)} proposals match {proposal_id!r}; give a longer id')

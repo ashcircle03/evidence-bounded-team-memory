@@ -91,7 +91,7 @@ def build_schema():
         previous=ref("span"), incoming=ref("span"), reason=S,
         previous_assertion=nullable(ref("span")),
         incoming_assertion=nullable(ref("span")))
-    d['candidate']['properties'].update(comparison_snapshot_id=S,history_source_ids=arr(S))
+    d['candidate']['properties'].update(comparison_snapshot_id=S, history_source_ids=arr(S), inherited_from=S)
     d["proposal"] = obj(
         id=S, candidate=ref("candidate"), reviewer=S,
         status=enum("informational", "pending", "approved", "rejected", "review_conflict"),
@@ -135,7 +135,7 @@ def build_schema():
                   "IDEMPOTENCY_CONFLICT", "IO_FAILURE", "MODEL_TIMEOUT",
                   "MODEL_OUTPUT_INVALID", "RETRIEVAL_FAILED", "INDEX_STALE",
                   "QUERY_UNRESOLVED", "TIME_SCOPE_UNAVAILABLE", "EVIDENCE_INVALID",
-                  "UNSUPPORTED_CLAIM", "BUDGET_EXCEEDED"),
+                  "UNSUPPORTED_CLAIM", "REVIEW_INCOMPLETE", "BUDGET_EXCEEDED"),
         message=S, retryable=B, item_id=nullable(S))
     d["receipt"] = obj(snapshot=ref("snapshot"), object_id=S, replayed=B)
     mutation = dict(idempotency_key=S, expected_revision=N)

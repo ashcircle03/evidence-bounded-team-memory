@@ -10,6 +10,7 @@ from threading import Lock
 from team_memory.contracts.validation import check_snapshot
 from team_memory.retrieval.retriever import Retriever
 from team_memory.retrieval.stages import ConditionFilteredCandidates,LlamaIndexCandidates,ThresholdedCandidates,Trace
+from . import ablation
 from .base import Adapter,Failure,issue
 from .reader_bridge import reader_for,evidence_from,query_text
 
@@ -101,6 +102,8 @@ class RetrievalAdapter(Adapter):
         The reader also keeps its loaded index. Only the latest few are kept.
         """
         key=snapshot['id']
+        if ablation.current_mode() is not None:
+            key=(key, ablation.current_mode())
         with self._readers_lock:
             if key in self._readers:
                 self._readers.move_to_end(key);return self._readers[key]
@@ -169,9 +172,17 @@ class RetrievalAdapter(Adapter):
                         break
             except Exception as exc:
                 raise Failure('RETRIEVAL_FAILED', 'History candidate search failed', retryable=True) from exc
+            from team_memory.review.managed_comparison import complete_history
+            if complete_history() and len(sources) <= limit:
+                for sid, record in sources.items():
+                    if sid not in seen and record['text'].strip():
+                        spans.append(dict(source_id=sid, start=0, end=len(record['text']), quote=record['text']))
         return dict(snapshot_id=snapshot['id'], candidates=spans)
 
     def retrieve(self,snapshot,query,limit,trace):
+        original=snapshot
+        mode=ablation.current_mode()
+        snapshot=ablation.query_view(original,mode)
         reader=self.reader(snapshot)
         sources={s['id']:s for s in snapshot['sources']}
         thresholds=dict(dense=self.min_dense_score,sparse=self.min_sparse_score)
@@ -211,6 +222,7 @@ class RetrievalAdapter(Adapter):
                         a,b=linked_span(source,w['start'],w['end'])
                         w.update(start=a,end=b,quote=source['text'][a:b])
                 found=[evidence_from(w,snapshot,i,sources) for i,w in enumerate(prepared['witnesses'],1)]
+                ablation.check_evidence(found,mode)
             with trace.stage('budget'):
                 evidence,dropped=within_budget(found,snapshot,limit)
         except Exception:raise Failure('RETRIEVAL_FAILED','Evidence spans or budget could not be prepared')
@@ -223,5 +235,5 @@ class RetrievalAdapter(Adapter):
                     (p['status'] in ('pending','review_conflict') or
                      p['candidate']['kind']=='conflict' and p['status']=='approved')]
         coverage='incomplete' if dropped else ('hits' if evidence else 'no_hits')
-        return dict(snapshot=snapshot,query=query,evidence=evidence,coverage=coverage,
+        return dict(snapshot=original,query=query,evidence=evidence,coverage=coverage,
                     unresolved_proposal_ids=unresolved),([issue('BUDGET_EXCEEDED','Evidence bundle was truncated')] if dropped else [])

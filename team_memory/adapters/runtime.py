@@ -39,4 +39,26 @@ def connect(root, *, workspace_id, retrieval_factory, answering_factory, generat
     retrieval = RetrievalAdapter(workspace_id, retrieval_factory, cache / 'retrieval', snapshot_loader=records.snapshot)
     answering = AnsweringAdapter(workspace_id, answering_factory, cache / 'answering', snapshot_loader=records.snapshot)
     return GatewayAdapter(workspace_id, records, relations, retrieval, answering,
-                          journal_root=cache / 'gateway', max_evidence=max_evidence)
+                          journal_root=cache / 'gateway', max_evidence=max_evidence,
+                          record_builder=record_builder)
+
+
+def connect_managed(root, *, workspace_id, manager, llm, embed_model, tokenizer,
+                    generate, record_builder=None, cache_root=None, max_evidence=256,
+                    comparison_flags=('sent', 'whole')):
+    """Standard v2 Gateway for one manager's reviewed team entries.
+
+    Defaults to zero-extraction sentence-span grounding (record_builder=None) and
+    whole,sent comparison flags.
+    """
+    if not isinstance(manager, str) or not manager.strip():
+        raise ValueError('A team manager is required')
+    retrieval, answering = readers(llm=llm, embed_model=embed_model, tokenizer=tokenizer)
+    gateway = connect(root, workspace_id=workspace_id, retrieval_factory=retrieval,
+                      answering_factory=answering, generate=generate,
+                      record_builder=record_builder, cache_root=cache_root,
+                      max_evidence=max_evidence)
+    gateway.managed_updates = True
+    gateway.update_manager = manager
+    gateway.default_flags = tuple(comparison_flags)
+    return gateway

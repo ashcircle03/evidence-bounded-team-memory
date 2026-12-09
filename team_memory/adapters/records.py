@@ -103,8 +103,9 @@ class RecordsAdapter(Adapter):
             for vote in objects.get('timeline_votes',{}).values():
                 if set(vote)!={'proposal','actor','choice'}:raise ValueError('Invalid vote fields')
                 p=proposals[vote['proposal']]
-                owner=src[p['previous']['source_id']]['owner']
-                if vote['actor']!=owner or vote['choice'] not in ('approve','reject'):
+                if not state.authorized_reviewer(p,src,proposals,objects['timeline_votes'].values()):
+                    raise ValueError('Invalid approval lineage')
+                if vote['actor']!=p['reviewer'] or vote['choice'] not in ('approve','reject'):
                     raise ValueError('Invalid stored review')
         except (ValueError,TypeError,KeyError) as exc:
             raise Failure('IO_FAILURE','Invalid stored source, proposal or review') from exc
@@ -300,6 +301,11 @@ class RecordsAdapter(Adapter):
             p=next((p for p in snapshot['proposals'] if p['id']==payload['proposal_id']),None)
             if p is None:raise Failure('NOT_FOUND','Unknown proposal')
             if p['reviewer']!=principal:raise Failure('FORBIDDEN','Original owner must review')
+            if 'inherited_from' in p['candidate'] and payload['choice']=='approve' and p['status']=='pending':
+                from team_memory.review.whole import _inactive, _overlap
+                target=p['candidate']['previous_assertion'] or p['candidate']['previous']
+                if any(_overlap(target, ref) for ref in _inactive(snapshot)):
+                    raise Failure('INVALID_INPUT','Cannot approve retired inherited target')
         identity=[self.workspace_id,principal,operation,payload['idempotency_key']]
         for index,(key,commit) in enumerate(chain):
             if commit['identity']==identity:
@@ -328,9 +334,21 @@ class RecordsAdapter(Adapter):
                    incoming=witness(c['incoming'],src))
             if 'comparison_snapshot_id' in c:
                 p.update(comparison_snapshot_id=c['comparison_snapshot_id'],history=c['history_source_ids'])
+            reviewer=src[c['previous']['source_id']]['owner']
+            if 'inherited_from' in c:
+                from team_memory.contracts.validation import proposal_reviewer
+                from team_memory.review.managed_comparison import whole_context
+                from team_memory.review.whole import _inactive, _overlap
+                reviewer=proposal_reviewer(c,snapshot)
+                if not replay and (not whole_context() or whole_context()[1]!=reviewer):
+                    raise Failure('FORBIDDEN','Only managed registration may inherit a reviewer')
+                if proposal_reviewer(c,compared)!=reviewer or any(
+                        _overlap(c['previous_assertion'] or c['previous'], ref) for ref in _inactive(snapshot)):
+                    raise Failure('INVALID_INPUT','Retired or invalid approval target')
+                p['inherited_from']=c['inherited_from']
             if c['kind']=='coexist':oid=staged.put('module_informational',dict(p,requires_review=False))
             else:
-                p.update(reviewer=src[c['previous']['source_id']]['owner'],
+                p.update(reviewer=reviewer,
                          history=c.get('history_source_ids',[c['previous']['source_id']]))
                 if c['kind']=='correction':p.update(previous_assertion=witness(c['previous_assertion'],src),incoming_assertion=witness(c['incoming_assertion'],src))
                 existing=next((row for row in snapshot['proposals'] if row['id']==digest(p)),None)

@@ -5,6 +5,7 @@ import json
 from team_memory.records.arguments import visible_arguments
 from team_memory.review import state
 from team_memory.contracts.validation import check_bundle
+from . import ablation
 from .legacy import FrozenStore,native_objects,state_witness
 
 
@@ -14,7 +15,10 @@ def query_text(query):
 
 
 def reader_for(factory,cache_root,snapshot):
-    store=FrozenStore(Path(cache_root)/'views'/snapshot['id'],native_objects(snapshot),snapshot)
+    mode = ablation.current_mode()
+    snapshot = ablation.query_view(snapshot, mode)
+    root = Path(cache_root) / ('ablation/' + mode + '/views' if mode is not None else 'views')
+    store=FrozenStore(root/snapshot['id'],native_objects(snapshot),snapshot)
     reader=factory(store)
     reader.store=store
     reader.index_dir=Path(cache_root)/'index'

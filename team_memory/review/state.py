@@ -127,11 +127,30 @@ def valid_assertion_spans(relation, sources):
     return True
 
 
+def authorized_reviewer(p, sources, proposals_by_id, votes):
+    seen = set()
+    reviewer = p.get('reviewer')
+    while 'inherited_from' in p:
+        pid = p['inherited_from']
+        parent = proposals_by_id.get(pid)
+        if (pid in seen or not parent or parent.get('reviewer') != reviewer
+                or parent.get('kind') != 'correction' or p.get('kind') not in ('correction', 'reconsider')
+                or 'comparison_snapshot_id' not in p
+                or parent.get('incoming_assertion') != relation_span(p, 'previous')
+                or {v['choice'] for v in votes if v.get('proposal') == pid
+                    and v.get('actor') == reviewer} != {'approve'}):
+            return False
+        seen.add(pid)
+        p = parent
+    return reviewer == sources[p['previous']['source_id']]['owner']
+
+
 def proposals(store):
     sources = store.load('sources')
     votes = list(store.load('timeline_votes').values())
     rows = []
-    for pid, p in store.load('timeline_proposals').items():
+    stored = store.load('timeline_proposals')
+    for pid, p in stored.items():
         if p.get('kind') not in ('reconsider','coexist','conflict','correction'):
             continue
         if not all(valid_witness(p.get(k, {}), sources) for k in ('previous','incoming')):
@@ -141,7 +160,7 @@ def proposals(store):
         old, new = p['previous']['source_id'], p['incoming']['source_id']
         if old==new or old not in p.get('history', []) or new in p['history']:
             continue
-        if p.get('reviewer') != sources[old]['owner']:
+        if not authorized_reviewer(p, sources, stored, votes):
             continue
         choices = {v['choice'] for v in votes if v.get('proposal')==pid
                    and v.get('actor')==p['reviewer'] and v.get('choice') in ('approve','reject')}

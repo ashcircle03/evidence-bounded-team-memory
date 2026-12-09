@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evidence-bounded-team-memory"
-version = "0.2.1"
-description = "Source-grounded team records, review proposals and attributed QA"
+version = "2.0.0"
+description = "Zero-extraction sentence-span team memory, bidirectional state graph, and MCP gateway"
 readme = "README.md"
 requires-python = ">=3.11"
 dynamic = ["optional-dependencies"]
@@ -20,7 +20,7 @@ Repository = "https://github.com/ashcircle03/evidence-bounded-team-memory"
 Issues = "https://github.com/ashcircle03/evidence-bounded-team-memory/issues"
 
 [project.scripts]
-team-memory = "team_memory.service:main"
+team-memory = "team_memory.mcp_gateway.server:main"
 
 [tool.setuptools.packages.find]
 include = ["team_memory*"]
@@ -29,6 +29,7 @@ include = ["team_memory*"]
 team_memory = ["workbench.html", "contracts/*.json", "_vendor/**/*.json", "_vendor/**/*.md", "_vendor/**/*.txt", "_vendor/**/LICENSE", "_vendor/**/NOTICE"]
 
 [tool.setuptools.dynamic.optional-dependencies]
+mcp = {file = ["requirements-mcp.txt"]}
 contracts = {file = ["requirements-contracts.txt"]}
 reference = {file = ["requirements-reference.txt"]}
 dev = {file = ["requirements-dev.txt"]}

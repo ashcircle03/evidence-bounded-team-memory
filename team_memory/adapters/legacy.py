@@ -42,6 +42,7 @@ def candidate(p):
         previous_assertion=span(p.get('previous_assertion',p['previous'])) if p['kind']=='correction' else None,
         incoming_assertion=span(p.get('incoming_assertion',p['incoming'])) if p['kind']=='correction' else None)
     if 'comparison_snapshot_id' in p:c.update(comparison_snapshot_id=p['comparison_snapshot_id'],history_source_ids=p['history'])
+    if 'inherited_from' in p:c['inherited_from']=p['inherited_from']
     return c
 
 
@@ -63,6 +64,7 @@ def native_objects(snapshot):
             p.update(previous_assertion=witness(c['previous_assertion'],src),
                      incoming_assertion=witness(c['incoming_assertion'],src))
         if 'comparison_snapshot_id' in c:p['comparison_snapshot_id']=c['comparison_snapshot_id']
+        if 'inherited_from' in c:p['inherited_from']=c['inherited_from']
         objects['timeline_proposals'][row['id']]=p
         choices={'approved':['approve'],'rejected':['reject'],'review_conflict':['approve','reject']}.get(row['status'],[])
         for choice in choices:
