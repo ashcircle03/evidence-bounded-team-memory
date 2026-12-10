@@ -165,19 +165,32 @@ python -m team_memory.mcp_gateway.server \
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **`M2v2` (Ours)** | `whole,sent` + `expand=True` | **105 / 120** | **87.5%** | — | **2,453 (0.89x)** |
 | `M1v2` (No-Expand) | `whole,sent` + `expand=False` | 93 / 120 | 77.5% | `-10.00pp` (CI `[+4.17, +16.67]`) | — |
-| `B1` (Chunk RAG) | 고정 청크 검색 RAG | 83 / 120 | 69.2% | `-18.33pp` | 3,734 (1.35x) |
-| `B0` (Whole RAG) | 원문 전체 검색 RAG | 74 / 120 | 61.7% | `-25.83pp` | 2,761 (1.00x) |
-| `B2` (Single-Doc) | 단일 문서 최신값만 사용 | 42 / 120 | 35.0% | `-52.50pp` | — |
+| `B1` (Full-Context RAG) | 전체 원문 RAG + 검토 프롬프트 | 83 / 120 | 69.2% | `-18.33pp` | 3,734 (1.35x) |
+| `B0` (Hybrid RAG) | Hybrid RAG + 검토 프롬프트 | 74 / 120 | 61.7% | `-25.83pp` | 2,761 (1.00x) |
+| `B2` (Doc Filter) | 문서 단위 메타데이터 필터 | 42 / 120 | 35.0% | `-52.50pp` | 2,781 (1.01x) |
 
 ### 4.2 호스트 모델 답변 성능 (`user_v2_claims` & `user_v2_full`)
 MCP 클라이언트의 호스트 모델이 도구가 돌려준 컨텍스트만 보고 최종 응답을 생성할 때의 품질과 토큰 효율:
 
-| 평가 모드 | `M2v2` (Ours) | `B1` (Chunk RAG) | `B0` (Whole RAG) | `B2` (Single) | 핵심 포인트 |
+| 평가 모드 | `M2v2` (Ours) | `B1` (Full-Context) | `B0` (Hybrid RAG) | `B2` (Doc Filter) | 핵심 포인트 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`user_v2_claims`** (주장 정합성) | **117 / 120 (97.5%)** | 73 / 120 (60.8%) | 65 / 120 (54.2%) | 50 / 120 (41.7%) | `multifact_partial` 60/60, `scale` 57/60 |
-| **`user_v2_full`** (전체 대화) | **118 / 120 (98.3%)** | 111 / 120 (92.5%) | 96 / 120 (80.0%) | 46 / 120 (38.3%) | 평균 **230.7 tok** (`scale` 252.7 vs `B1` 2499.0 = **9.9x 절감**) |
+| **`user_v2_claims`** (주장 정합성) | **117 / 120 (97.5%)** | 73 / 120 (60.8%) | 65 / 120 (54.2%) | 50 / 120 (41.7%) | `multifact` 60/60, `scale` 57/60 |
+| **`user_v2_full`** (전체 패킷) | **118 / 120 (98.3%)** | 111 / 120 (92.5%) | 96 / 120 (80.0%) | 46 / 120 (38.3%) | 평균 **230.7 tok** (`scale` 252.7 vs `B1` 2499.0 = **9.9x 절감**) |
 
-### 4.3 모듈별 분해 평가 (`module_eval_summary.json`)
+### 4.3 외부 에이전트 메모리 프레임워크 비교 (`Mem0` · `Graphiti`)
+동일한 `test_v2` 120케이스와 동일한 `Qwen3-8B` + `MiniLM` 백엔드, 명시적 관리자 `APPROVED`/`REJECTED` 검토 이벤트 주입, 문서 단위 느슨한 출처 허용 조건에서 측정한 외부 메모리 시스템 비교 결과입니다 ([ext_backend_summary.json](evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json), 이중 심판 합의도 `content 99.7% / κ=0.9922`, `citation 98.5% / κ=0.9622`):
+
+| 시스템 (계열) | 호스트 Strict (`/120`) | 호스트 Content (`/120`) | 백엔드 토큰 (`vs M2v2`) | 백엔드 지연 | 호스트 토큰 (`ALL` / `scale`) | 원문 스팬 일치율 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`M2v2` (Ours · `full_packet`)** | **118 / 120 (98.3%)** | **118 / 120 (98.3%)** | **2,453 (1.0x)** | **14.5s** | **230.7 / 252.7** | **구조적 100%** |
+| **`Mem0`** (`mem0ai==2.2.1`) | 115 / 120 (95.8%) | 116 / 120 (96.7%) | 123,153 (**50.2x**) | 55.5s (`3.8x`) | 1,792.2 / 2,119.2 (**7.8x**) | 17.5% (`504/2,881`) |
+| **`Graphiti`** (`graphiti-core[relate]`) | 41 / 120 (34.2%) | 45 / 120 (37.5%) | 121,967 (**49.7x**) | 276.1s (`19.0x`) | 807.5 / 889.1 (`3.5x`) | 43.6% (`642/1,474`) |
+
+- **`Mem0`**: LLM 추출-수정 루프로 `50.2x`의 백엔드 토큰과 `B1`보다도 큰 `1,792.2` 호스트 토큰을 소모하고 원문 스팬 `82.5%`를 잃으면서도 정확도는 `M2v2`(`98.3%`)보다 낮습니다(`95.8%`, `+2.50 pp`).
+- **`Graphiti`**: 미승인 초안 입력 즉시 기존 유효 엣지에 `invalid_at`을 찍어 거절 시 복구하지 못하며(`partial_reject_coexist 0/15`, `scale_retain 6/15`), `chain_2hop_drift`도 `2/15`로 무너져 `M2v2` 대비 **`-64.17 pp`** (95% CI `[+55.83, +72.50]`) 격차를 보였습니다.
+- 참고: `SpeakerMem-R1`(`arXiv:2609.26780`)은 핵심 R1 학습 `3B` writer 가중치 미공개 및 다자 대화 도메인 차이로 동일 조건 재현 비교 대상에서 제외했습니다.
+
+### 4.4 모듈별 분해 평가 (`module_eval_summary.json`)
 | 단계 | 모듈 | 지표 | 결과 |
 | :--- | :--- | :--- | :---: |
 | Write-1 | `history.search` | Recall@5 (`n = 120`) | **120 / 120 (100.0%)** |
@@ -207,6 +220,7 @@ python3 human_audit.py score test_v2_eval/human_audit_sheet.md
 ```
 
 - 상세 분석 보고서: [evaluation/final_mcp_v2/REPORT_V2.md](evaluation/final_mcp_v2/REPORT_V2.md)
+- 외부 베이스라인 요약: [evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json](evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json)
 - 모듈 평가 요약: [evaluation/final_mcp_v2/module_eval_summary.json](evaluation/final_mcp_v2/module_eval_summary.json)
 - 인간 감사 시트: [evaluation/final_mcp_v2/test_v2_eval/human_audit_sheet.md](evaluation/final_mcp_v2/test_v2_eval/human_audit_sheet.md)
 - 변경 이력: [CHANGELOG.md](CHANGELOG.md)

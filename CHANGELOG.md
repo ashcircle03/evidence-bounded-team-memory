@@ -1,5 +1,10 @@
 # 변경 기록
 
+## v2.0.1 · 2026-12-10
+
+- **외부 에이전트 메모리 프레임워크 비교(`test_v2`, `n=120`) 추가**: 동일 `Qwen3-8B` + `MiniLM` + 명시적 검토 이벤트 주입 + `flash` 호스트 답변·이중 블라인드 심판(`content κ=0.9922`, `citation κ=0.9622`) 조건에서 **`Mem0`**(`115/120 = 95.8%`, 백엔드 `123,153 tok = 50.2x`, 호스트 `1,792.2 tok = 7.8x`, 원문 스팬 일치율 `17.5%`) 및 **`Graphiti`**(`41/120 = 34.2%`, 백엔드 `121,967 tok = 49.7x`, `276.1s/건 = 19.0x`, `partial_reject_coexist 0/15`, `chain_2hop_drift 2/15`) 대비 `M2v2`(`118/120 = 98.3%`, `2,453 tok`, `14.5s`)의 정확도·토큰·원문 보존 우위를 실측 검증했다. 재현 스크립트와 요약 JSON을 [evaluation/final_mcp_v2/ext_baselines/](evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json)에 수록했다.
+- **레거시 import 정리(`36ef6ce`)**: `team_memory/contracts/validation.py`와 `team_memory/adapters/ablation.py`에 남아 있던 삭제 모듈(`official_history`, `year_answer`) 참조를 제거해 93개 `.py` 파일 AST 누락 import `0`건을 확인했다.
+
 ## v2.0.0 · 2026-12-10
 
 - **순수 v2 4-모듈 아키텍처 정리 및 릴리즈**: `records` · `review` · `retrieval` · `answering`과 `mcp_gateway` · `adapters` · `contracts` · `storage`만 남기고, 레거시/실험 경로(`scope8`, `decision7~14`, `knowledge/`, `official_history`, `host.py`)를 제거했다.
