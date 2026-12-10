@@ -219,6 +219,7 @@ cat module_eval_summary.json
 python3 human_audit.py score test_v2_eval/human_audit_sheet.md
 ```
 
+- 발표 Pain Point & 팀원 라이브 데모 가이드: [docs/PRESENTATION_DEMO.md](docs/PRESENTATION_DEMO.md) (`bc7e7ee709d94bc5` · `f44588e141b53fdd`)
 - 상세 분석 보고서: [evaluation/final_mcp_v2/REPORT_V2.md](evaluation/final_mcp_v2/REPORT_V2.md)
 - 외부 베이스라인 요약: [evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json](evaluation/final_mcp_v2/ext_baselines/ext_backend_summary.json)
 - 모듈 평가 요약: [evaluation/final_mcp_v2/module_eval_summary.json](evaluation/final_mcp_v2/module_eval_summary.json)
