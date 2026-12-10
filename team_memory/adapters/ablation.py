@@ -46,11 +46,9 @@ def query_view(snapshot, mode):
 
 
 def check_evidence(evidence, mode):
-    relations, history = _channels(mode)
+    relations, _history = _channels(mode)
     allowed = {'source'}
     if relations:
         allowed.add('review_state')
-    if history:
-        allowed.add('official_history')
     if any(item['kind'] not in allowed for item in evidence):
         raise Failure('EVIDENCE_INVALID', 'Disabled review channel in query evidence')

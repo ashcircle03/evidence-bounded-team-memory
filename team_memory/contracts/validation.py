@@ -168,19 +168,9 @@ def check_bundle(bundle):
                 (proposals[pid]["candidate"]["kind"] == "conflict" and
                  proposals[pid]["status"] == "approved"), "resolved proposal listed as unresolved")
     for evidence in bundle["evidence"]:
-        require(('history_scope' in evidence) == (evidence['kind'] == 'official_history'), 'Invalid official history scope')
-        if evidence['kind'] == 'official_history':
-            from team_memory.contracts.official_history import render_history
-            scope = evidence['history_scope']
-            require(scope['snapshot_id'] == snapshot['id'], 'Wrong official history snapshot')
-            require(scope['source_ids'] == sorted(scope['source_ids']) and
-                    set(scope['source_ids']) <= source_map.keys(), 'Unknown official history pair')
-            require(all(evidence[k] is None for k in ('state_record', 'source_id', 'owner', 'speaker', 'observed_at', 'location'))
-                    and not evidence['conditions'], 'Official history cannot masquerade as an original')
-            text = render_history(snapshot, scope)
-            require((evidence['start'], evidence['end'], evidence['quote']) == (0, len(text), text),
-                    'Official history differs from the complete scoped ledger')
-        elif evidence["kind"] == "source":
+        require('history_scope' not in evidence and evidence['kind'] != 'official_history',
+                'Unsupported legacy official_history evidence')
+        if evidence["kind"] == "source":
             require(evidence["state_record"] is None, "source must not contain synthetic state")
             check_span(evidence, source_map)
             original = source_map[evidence["source_id"]]
@@ -235,17 +225,12 @@ def check_answer(answer, bundle):
         if claim["kind"] == "reported_fact":
             require(any(evidence[cid]["kind"] == "source" for cid in citations), "fact needs original source")
         if claim["kind"] == "state":
-            require(any(evidence[cid]["kind"] in ("review_state", "official_history") for cid in citations), "state needs state evidence")
+            require(any(evidence[cid]["kind"] == "review_state" for cid in citations), "state needs state evidence")
         if claim["alternative_group"] is not None:
             groups.setdefault(claim["alternative_group"], []).append(claim)
     if answer["outcome"] == "conflict":
         separate = any(len(group) >= 2 and len({tuple(c['evidence_ids']) for c in group}) >= 2
                        for group in groups.values())
-        if not separate and any(c['kind'] == 'inference' for c in claims):
-            # One sentence may support both a reported duration and a different
-            # endpoint calculation. Verify the exact certificate from the input.
-            from team_memory.answering.year_answer import year_answer
-            separate = year_answer(bundle) == answer
         require(separate, "conflict requires separately cited alternatives")
     if 'original_text' in answer or 'unattributed' in answer:
         require('original_text' in answer and 'unattributed' in answer,'Lossless answer fields must be paired')
