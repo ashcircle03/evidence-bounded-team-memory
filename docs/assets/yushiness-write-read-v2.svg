@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1080 460" width="1080" height="460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Clean Write Path and Read Path with Pain Point Trace">
+        <defs>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#788371" />
+          </marker>
+          <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#C69A4B" />
+          </marker>
+          <marker id="arr-primary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#405333" />
+          </marker>
+        </defs>
+
+        <!-- Pure White Canvas -->
+        <rect x="0" y="0" width="1080" height="460" fill="#FFFFFF" />
+
+        <!-- ================================================================ -->
+        <!-- QUIET TOP-RIGHT LEGEND (Minimal Dots, No Loud Boxes)             -->
+        <!-- ================================================================ -->
+        <g transform="translate(656, 26)" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12" font-weight="600" fill="#586252">
+          <circle cx="0" cy="0" r="5" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.6" />
+          <text x="12" y="4">Code (0 LLM)</text>
+
+          <circle cx="114" cy="0" r="5" fill="#C69A4B" />
+          <text x="126" y="4">Backend LLM</text>
+
+          <circle cx="226" cy="0" r="5" fill="#405333" />
+          <text x="238" y="4">Human</text>
+
+          <circle cx="304" cy="0" r="5" fill="#5F7547" />
+          <text x="316" y="4">Host AI</text>
+        </g>
+
+        <!-- ================================================================ -->
+        <!-- ROW 1: WRITE PATH                                                -->
+        <!-- ================================================================ -->
+        <text x="32" y="30" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="13" font-weight="800" letter-spacing="1.4" fill="#405333">WRITE PATH</text>
+        <text x="138" y="30" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="13.5" font-weight="500" fill="#586252">Thu · "Update on #108: make it 89 days."</text>
+
+        <!-- 5 Uniform Nodes: width=172, height=62, gap=39 -> x = 32, 243, 454, 665, 876 (right edge = 1048) -->
+        <!-- Node W1: Store & Search (Code) -->
+        <rect x="32" y="68" width="172" height="62" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+        <text x="118" y="105" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Store &amp; Search</text>
+        <!-- Floating trace below W1 -->
+        <text x="118" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#586252">match #108 → Tue</text>
+
+        <!-- Arrow W1 -> W2 -->
+        <line x1="204" y1="99" x2="239" y2="99" stroke="#788371" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+        <!-- Node W2: Screen (LLM #1) -->
+        <rect x="243" y="68" width="172" height="62" rx="10" fill="#F3F2E9" stroke="#C69A4B" stroke-width="1.8" />
+        <rect x="357" y="56" width="48" height="20" rx="5" fill="#C69A4B" />
+        <text x="381" y="70" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">LLM</text>
+        <text x="329" y="105" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Screen</text>
+        <!-- Floating trace below W2 -->
+        <text x="329" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8C6826">Tue → correction</text>
+
+        <!-- Arrow W2 -> W3 -->
+        <line x1="415" y1="99" x2="450" y2="99" stroke="#C69A4B" stroke-width="1.6" marker-end="url(#arr-gold)" />
+
+        <!-- Node W3: Select Span (LLM #2) -->
+        <rect x="454" y="68" width="172" height="62" rx="10" fill="#F3F2E9" stroke="#C69A4B" stroke-width="1.8" />
+        <rect x="568" y="56" width="48" height="20" rx="5" fill="#C69A4B" />
+        <text x="592" y="70" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">LLM</text>
+        <text x="540" y="105" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Select Span</text>
+        <!-- Floating trace below W3 -->
+        <text x="540" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8C6826">Tue [36d] ↔ Thu [89d]</text>
+
+        <!-- Arrow W3 -> W4 -->
+        <line x1="626" y1="99" x2="661" y2="99" stroke="#788371" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+        <!-- Node W4: Proposal (Code) -->
+        <rect x="665" y="68" width="172" height="62" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+        <text x="751" y="105" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Pending</text>
+        <!-- Floating trace below W4 -->
+        <text x="751" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#586252">36d stays intact</text>
+
+        <!-- Arrow W4 -> W5 -->
+        <line x1="837" y1="99" x2="872" y2="99" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Node W5: Manager Review (Human) -->
+        <rect x="876" y="68" width="172" height="62" rx="10" fill="#405333" stroke="#405333" stroke-width="1.8" />
+        <rect x="978" y="56" width="60" height="20" rx="5" fill="#1B1F17" />
+        <text x="1008" y="70" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Human</text>
+        <text x="962" y="105" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Review</text>
+        <!-- Floating trace below W5 -->
+        <text x="962" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#405333">✓ Thu 89d  <tspan fill="#B65D47" font-weight="600">✗ Wed 14d</tspan></text>
+
+        <!-- Clean Hairline Divider -->
+        <line x1="32" y1="196" x2="1048" y2="196" stroke="#EEF0EC" stroke-width="1.5" />
+
+        <!-- ================================================================ -->
+        <!-- ROW 2: READ PATH                                                 -->
+        <!-- ================================================================ -->
+        <text x="32" y="236" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="13" font-weight="800" letter-spacing="1.4" fill="#8C6826">READ PATH</text>
+        <text x="132" y="236" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="13.5" font-weight="500" fill="#586252">Query · "What is the current sensor check cycle?"</text>
+
+        <!-- Node R1: Retrieve (Code) -->
+        <rect x="32" y="274" width="172" height="62" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+        <text x="118" y="311" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Retrieve</text>
+        <!-- Floating trace below R1 -->
+        <text x="118" y="362" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#586252">Mon, Tue · <tspan fill="#B65D47" font-weight="600">misses Thu</tspan></text>
+
+        <!-- Arrow R1 -> R2 -->
+        <line x1="204" y1="305" x2="239" y2="305" stroke="#C69A4B" stroke-width="1.6" marker-end="url(#arr-gold)" />
+
+        <!-- Node R2: Select Anchor (LLM #3) -->
+        <rect x="243" y="274" width="172" height="62" rx="10" fill="#F3F2E9" stroke="#C69A4B" stroke-width="1.8" />
+        <rect x="357" y="262" width="48" height="20" rx="5" fill="#C69A4B" />
+        <text x="381" y="276" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">LLM</text>
+        <text x="329" y="311" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Select Anchor</text>
+        <!-- Floating trace below R2 -->
+        <text x="329" y="362" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8C6826">anchors Mon, Tue</text>
+
+        <!-- Arrow R2 -> R3 -->
+        <line x1="415" y1="305" x2="450" y2="305" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Node R3: Graph Walk (Code · 0 LLM — Highlighted Sage!) -->
+        <rect x="454" y="274" width="172" height="62" rx="10" fill="#F0F4EC" stroke="#5F7547" stroke-width="1.8" />
+        <rect x="560" y="262" width="56" height="20" rx="5" fill="#DCE5D3" />
+        <text x="588" y="276" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#405333">0 LLM</text>
+        <text x="540" y="311" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Graph Walk</text>
+        <!-- Floating trace below R3 -->
+        <text x="540" y="362" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#405333">Tue → Thu (89d)</text>
+        <text x="540" y="381" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="500" fill="#B65D47">skips Wed (rejected)</text>
+
+        <!-- Arrow R3 -> R4 -->
+        <line x1="626" y1="305" x2="661" y2="305" stroke="#788371" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+        <!-- Node R4: Packet (Code) -->
+        <rect x="665" y="274" width="172" height="62" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+        <text x="751" y="311" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#1B1F17">Packet</text>
+        <!-- Floating trace below R4 -->
+        <text x="751" y="362" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#586252">claims · context · state</text>
+
+        <!-- Arrow R4 -> R5 -->
+        <line x1="837" y1="305" x2="872" y2="305" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Node R5: Host Answer (Host AI) -->
+        <rect x="876" y="274" width="172" height="62" rx="10" fill="#5F7547" stroke="#5F7547" stroke-width="1.8" />
+        <rect x="976" y="262" width="62" height="20" rx="5" fill="#405333" />
+        <text x="1007" y="276" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Host AI</text>
+        <text x="962" y="311" text-anchor="middle" font-family="Inter, sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Answer</text>
+        <!-- Floating trace below R5 -->
+        <text x="962" y="362" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#405333">89 days <tspan font-weight="500" fill="#586252" font-size="12.5">(Thu)</tspan></text>
+
+        <!-- Quiet Footnote -->
+        <text x="32" y="432" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12.5" font-style="italic" fill="#969B94">Avg. backend LLM calls per case (Qwen3-8B): Write 2.15 · Read 1.38 — Graph Walk itself makes 0 LLM calls.</text>
+      </svg>

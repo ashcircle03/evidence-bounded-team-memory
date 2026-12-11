@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Yushiness v2 Outline Architecture with Pure RAG Scope">
+        <defs>
+          <marker id="arr-primary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#405333" />
+          </marker>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#788371" />
+          </marker>
+          <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#C69A4B" />
+          </marker>
+          <marker id="arr-neg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B65D47" />
+          </marker>
+        </defs>
+
+        <!-- Pure White Canvas -->
+        <rect x="0" y="0" width="960" height="640" fill="#FFFFFF" />
+
+        <!-- Outer System Frame -->
+        <rect x="20" y="16" width="920" height="546" rx="6" fill="none" stroke="#405333" stroke-width="1.6" />
+
+        <!-- ================================================================ -->
+        <!-- LAYER 1 (TOP): PERSISTENT STORAGE (Outline Only)                 -->
+        <!-- ================================================================ -->
+        <rect x="40" y="34" width="880" height="178" rx="18" fill="none" stroke="#8EA47B" stroke-width="1.6" />
+        <text x="64" y="56" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.4" fill="#5F7547">PERSISTENT STORE</text>
+
+        <!-- RAG SCOPE CALLOUT (Dashed Box around Records + Hybrid Index) -->
+        <rect x="54" y="66" width="564" height="136" rx="14" fill="none" stroke="#B65D47" stroke-width="1.6" stroke-dasharray="6 4" />
+        <rect x="554" y="55" width="48" height="22" rx="4" fill="#FFFFFF" />
+        <text x="578" y="70" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#B65D47">RAG</text>
+
+        <!-- Store 1: Immutable Records -->
+        <rect x="66" y="78" width="252" height="114" rx="10" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.5" />
+        <text x="192" y="102" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Immutable Records</text>
+        <!-- Glyph: Stacked Document Cards + Sentence Span (Outline Only) -->
+        <g transform="translate(134, 118)">
+          <rect x="30" y="22" width="70" height="34" rx="4" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.2" />
+          <rect x="15" y="11" width="70" height="34" rx="4" fill="#FFFFFF" stroke="#5F7547" stroke-width="1.3" />
+          <rect x="0"  y="0"  width="70" height="34" rx="4" fill="#FFFFFF" stroke="#405333" stroke-width="1.8" />
+          <line x1="10" y1="10" x2="42" y2="10" stroke="#8EA47B" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="10" y1="17" x2="58" y2="17" stroke="#405333" stroke-width="3"   stroke-linecap="round" />
+          <line x1="10" y1="24" x2="34" y2="24" stroke="#8EA47B" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+
+        <!-- Store 2: Hybrid Index -->
+        <rect x="354" y="78" width="252" height="114" rx="10" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.5" />
+        <text x="480" y="102" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Hybrid Index</text>
+        <!-- Glyph: BM25 + Dense Bars (Outline Only) -->
+        <g transform="translate(396, 118)">
+          <rect x="0" y="0"  width="46" height="14" rx="3" fill="#FFFFFF" stroke="#405333" stroke-width="1.4" />
+          <line x1="52" y1="7"  x2="114" y2="7"  stroke="#5F7547" stroke-width="1.6" marker-end="url(#arr-primary)" />
+          <rect x="122" y="0"  width="46" height="14" rx="3" fill="#FFFFFF" stroke="#405333" stroke-width="1.4" />
+
+          <rect x="0" y="21" width="46" height="14" rx="3" fill="#FFFFFF" stroke="#405333" stroke-width="1.4" />
+          <line x1="52" y1="28" x2="114" y2="28" stroke="#5F7547" stroke-width="1.6" marker-end="url(#arr-primary)" />
+          <rect x="122" y="21" width="46" height="14" rx="3" fill="#FFFFFF" stroke="#405333" stroke-width="1.4" />
+
+          <rect x="0" y="42" width="46" height="14" rx="3" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.3" />
+          <line x1="52" y1="49" x2="114" y2="49" stroke="#788371" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <rect x="122" y="42" width="46" height="14" rx="3" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.3" />
+        </g>
+
+        <!-- Store 3: State Graph -->
+        <rect x="642" y="78" width="252" height="114" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="1.6" />
+        <text x="768" y="102" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">State Graph</text>
+        <!-- Glyph: Mini Directed State Graph (Outline Only) -->
+        <g transform="translate(696, 118)">
+          <line x1="16" y1="42" x2="54" y2="22" stroke="#5F7547" stroke-width="1.8" />
+          <line x1="54" y1="22" x2="118" y2="42" stroke="#405333" stroke-width="2" />
+          <line x1="54" y1="22" x2="98" y2="8" stroke="#B65D47" stroke-width="1.6" stroke-dasharray="3 2" />
+          <circle cx="16"  cy="42" r="7" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.8" />
+          <circle cx="54"  cy="22" r="7" fill="#FFFFFF" stroke="#5F7547" stroke-width="1.8" />
+          <circle cx="98"  cy="8"  r="6" fill="#FFFFFF" stroke="#B65D47" stroke-width="1.6" />
+          <circle cx="118" cy="42" r="8" fill="#FFFFFF" stroke="#405333" stroke-width="2.4" />
+          <circle cx="118" cy="42" r="3" fill="#405333" />
+        </g>
+
+        <!-- ================================================================ -->
+        <!-- VERTICAL ARROWS: STORE <-> MIDDLE PATHWAYS                       -->
+        <!-- ================================================================ -->
+        <!-- Left: Write -> Immutable Records -->
+        <line x1="156" y1="256" x2="156" y2="196" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+        <rect x="118" y="217" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.2" />
+        <text x="156" y="233" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#586252">Append</text>
+
+        <!-- Center-Left: Write <-> Hybrid Index (history.search) -->
+        <line x1="416" y1="194" x2="416" y2="254" stroke="#788371" stroke-width="1.6" marker-end="url(#arr-muted)" />
+        <rect x="378" y="217" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.2" />
+        <text x="416" y="233" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#586252">Search</text>
+
+        <!-- Center-Right: Hybrid Index <-> Read (Query -> evidence.retrieve -> Candidates) -->
+        <line x1="544" y1="196" x2="544" y2="254" stroke="#405333" stroke-width="1.8" marker-start="url(#arr-primary)" marker-end="url(#arr-primary)" />
+        <rect x="502" y="217" width="84" height="24" rx="6" fill="#FFFFFF" stroke="#405333" stroke-width="1.3" />
+        <text x="544" y="233" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#405333">Retrieve</text>
+
+        <!-- Right: State Graph <-> Read (Graph Expand) -->
+        <line x1="768" y1="194" x2="768" y2="254" stroke="#C69A4B" stroke-width="2" marker-end="url(#arr-gold)" />
+        <rect x="724" y="217" width="88" height="24" rx="6" fill="#FFFFFF" stroke="#C69A4B" stroke-width="1.4" />
+        <text x="768" y="233" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#8C6826">Traverse</text>
+
+        <!-- Governance Commit Arrow: Review Gate -> State Graph (clean channel below pills) -->
+        <path d="M 359 298 L 359 249 L 676 249 L 676 196" fill="none" stroke="#405333" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-primary)" />
+
+        <!-- ================================================================ -->
+        <!-- LAYER 2 (MIDDLE): TWO SYMMETRIC PATHWAYS (Outline Only)          -->
+        <!-- ================================================================ -->
+
+        <!-- LEFT PATHWAY: WRITE & GOVERNANCE -->
+        <rect x="40" y="258" width="424" height="208" rx="16" fill="none" stroke="#8EA47B" stroke-width="1.6" />
+        <text x="64" y="284" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.4" fill="#586252">WRITE &amp; GOVERNANCE</text>
+
+        <!-- Step 1: Span Compare -->
+        <rect x="64" y="298" width="176" height="144" rx="10" fill="#FFFFFF" stroke="#5F7547" stroke-width="1.6" />
+        <text x="152" y="324" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Span Compare</text>
+        <!-- Mini 2-stage pills inside (Outline Only) -->
+        <rect x="86" y="340" width="132" height="32" rx="6" fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.4" />
+        <text x="152" y="361" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#5F7547">Screen</text>
+        <line x1="152" y1="372" x2="152" y2="390" stroke="#788371" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        <rect x="86" y="394" width="132" height="32" rx="6" fill="#FFFFFF" stroke="#405333" stroke-width="1.6" />
+        <text x="152" y="415" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#405333">Select Span</text>
+
+        <!-- Arrow Span Compare -> Review Gate -->
+        <line x1="240" y1="370" x2="274" y2="370" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Step 2: Review Gate -->
+        <rect x="278" y="298" width="162" height="144" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="1.8" />
+        <text x="359" y="324" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Review Gate</text>
+        <!-- Glyph: Pending -> Approve / Reject (Outline Only) -->
+        <rect x="312" y="340" width="94" height="28" rx="6" fill="#FFFFFF" stroke="#C69A4B" stroke-width="1.4" />
+        <text x="359" y="359" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#8C6826">Pending</text>
+        <line x1="336" y1="368" x2="320" y2="392" stroke="#5F8048" stroke-width="1.6" marker-end="url(#arr-primary)" />
+        <line x1="382" y1="368" x2="398" y2="392" stroke="#B65D47" stroke-width="1.6" marker-end="url(#arr-neg)" />
+        <rect x="292" y="396" width="60" height="28" rx="6" fill="#FFFFFF" stroke="#405333" stroke-width="1.4" />
+        <text x="322" y="415" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#405333">Approve</text>
+        <rect x="366" y="396" width="60" height="28" rx="6" fill="#FFFFFF" stroke="#B65D47" stroke-width="1.4" />
+        <text x="396" y="415" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#B65D47">Reject</text>
+
+        <!-- RIGHT PATHWAY: READ & EVIDENCE RESOLUTION -->
+        <rect x="496" y="258" width="424" height="208" rx="16" fill="none" stroke="#405333" stroke-width="1.8" />
+        <text x="520" y="284" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.4" fill="#405333">READ &amp; RESOLUTION</text>
+
+        <!-- Step 1: Bidirectional Graph Resolution (Centerpiece Glyph) -->
+        <rect x="520" y="298" width="232" height="144" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="1.8" />
+        <text x="636" y="324" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Graph Resolution</text>
+        <!-- Glyph: Prior -> Anchor -> Active + Rejected branch (Outline Only) -->
+        <g transform="translate(544, 344)">
+          <line x1="22" y1="42" x2="72" y2="42" stroke="#788371" stroke-width="1.8" marker-end="url(#arr-muted)" />
+          <line x1="94" y1="42" x2="146" y2="42" stroke="#C69A4B" stroke-width="2.2" marker-end="url(#arr-gold)" />
+          <line x1="88" y1="34" x2="118" y2="14" stroke="#B65D47" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#arr-neg)" />
+
+          <circle cx="14"  cy="42" r="9"  fill="#FFFFFF" stroke="#8EA47B" stroke-width="1.8" />
+          <circle cx="84"  cy="42" r="9"  fill="#FFFFFF" stroke="#5F7547" stroke-width="1.8" />
+          <circle cx="126" cy="10" r="8"  fill="#FFFFFF" stroke="#B65D47" stroke-width="1.6" />
+          <circle cx="160" cy="42" r="11" fill="#FFFFFF" stroke="#405333" stroke-width="2.4" />
+          <circle cx="160" cy="42" r="4"  fill="#405333" />
+
+          <text x="14"  y="68" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#586252">Prior</text>
+          <text x="84"  y="68" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#586252">Anchor</text>
+          <text x="160" y="68" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#405333">Active</text>
+        </g>
+
+        <!-- Arrow Graph Resolution -> Evidence Packet -->
+        <line x1="752" y1="370" x2="778" y2="370" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Step 2: Evidence Packet (Outline Only) -->
+        <rect x="782" y="298" width="114" height="144" rx="10" fill="#FFFFFF" stroke="#5F7547" stroke-width="1.6" />
+        <text x="839" y="324" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Packet</text>
+        <!-- 3 Compact Stacked Packet Bars (Outline Only) -->
+        <rect x="798" y="340" width="82" height="24" rx="5" fill="#FFFFFF" stroke="#405333" stroke-width="1.8" />
+        <text x="839" y="356" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#405333">claims</text>
+        <rect x="798" y="370" width="82" height="24" rx="5" fill="#FFFFFF" stroke="#5F7547" stroke-width="1.4" />
+        <text x="839" y="386" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#5F7547">context</text>
+        <rect x="798" y="400" width="82" height="24" rx="5" fill="#FFFFFF" stroke="#C69A4B" stroke-width="1.4" />
+        <text x="839" y="416" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#8C6826">state</text>
+
+        <!-- ================================================================ -->
+        <!-- LAYER 3 (BOTTOM): MCP TOOLS (Outline Only)                       -->
+        <!-- ================================================================ -->
+        <!-- Tool 1: add_record -->
+        <rect x="64" y="504" width="176" height="38" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="1.6" />
+        <text x="152" y="528" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">add_record</text>
+        <line x1="152" y1="504" x2="152" y2="468" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Tool 2: review -->
+        <rect x="278" y="504" width="162" height="38" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="1.6" />
+        <text x="359" y="528" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">review</text>
+        <line x1="359" y1="504" x2="359" y2="468" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+
+        <!-- Tool 3: get_evidence -->
+        <rect x="614" y="504" width="244" height="38" rx="10" fill="#FFFFFF" stroke="#405333" stroke-width="2.2" />
+        <text x="736" y="528" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#405333">get_evidence</text>
+        <!-- Bidirectional Query Up + Packet Down -->
+        <line x1="654" y1="504" x2="654" y2="468" stroke="#5F7547" stroke-width="1.8" marker-end="url(#arr-primary)" />
+        <text x="644" y="490" text-anchor="end" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#5F7547">Query</text>
+        <line x1="816" y1="466" x2="816" y2="502" stroke="#405333" stroke-width="2" marker-end="url(#arr-primary)" />
+        <text x="826" y="490" text-anchor="start" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#405333">Packet</text>
+
+        <!-- ================================================================ -->
+        <!-- FULL-WIDTH DOUBLE-BORDERED HOST AGENT BAR (Outline Only)         -->
+        <!-- ================================================================ -->
+        <line x1="152" y1="578" x2="152" y2="544" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+        <line x1="359" y1="578" x2="359" y2="544" stroke="#405333" stroke-width="1.8" marker-end="url(#arr-primary)" />
+        <line x1="654" y1="578" x2="654" y2="544" stroke="#5F7547" stroke-width="1.8" marker-end="url(#arr-primary)" />
+        <line x1="816" y1="542" x2="816" y2="576" stroke="#405333" stroke-width="2" marker-end="url(#arr-primary)" />
+
+        <rect x="20" y="578" width="920" height="46" rx="4" fill="#FFFFFF" stroke="#405333" stroke-width="2" />
+        <rect x="25" y="583" width="910" height="36" rx="2" fill="none" stroke="#405333" stroke-width="1.1" />
+        <text x="480" y="607" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#1B1F17">Host AI Agent  ·  MCP Client</text>
+      </svg>

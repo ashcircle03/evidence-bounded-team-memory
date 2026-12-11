@@ -176,7 +176,7 @@ RAG 계열 베이스라인(`B0`~`B2`)을 넘어 대표적인 오픈소스 에이
 
 엔드-투-엔드 성능이 아키텍처의 어느 구성 요소에서 기인하는지 분리 측정하기 위해, 동결된 `test_v2` 실행 로그(`fmV2Test1/output/`, `test_v2_eval/`, `user_v2_claims/`, `user_v2_full/`, `hist4/`)를 [module_eval.py](./module_eval.py) 로 분해해 전체 7개 파이프라인 모듈을 개별 평가했다([module_eval_summary.json](./module_eval_summary.json)).
 
-![System Architecture v2](../../docs/assets/system_architecture_v2.svg)
+![System Architecture v2](../../docs/assets/yushiness-architecture-v2.png)
 
 ### 5.1 전체 파이프라인 7개 모듈 요약 (`test_v2`, `n = 120`, `135` 업데이트 스텝, `165` 질의)
 

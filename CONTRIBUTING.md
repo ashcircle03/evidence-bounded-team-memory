@@ -1,6 +1,6 @@
 # 기여 안내 (v2.0.0)
 
-먼저 [README.md](README.md)와 [시스템 아키텍처](docs/assets/system_architecture_v2.svg)에서 전체 구조를 확인하세요. v2는 **4개 핵심 모듈**(`records` · `review` · `retrieval` · `answering`)과 **실행·전달 계층**(`adapters` · `mcp_gateway` · `contracts` · `storage`)으로 구성됩니다.
+먼저 [README.md](README.md)와 [시스템 아키텍처](docs/assets/yushiness-architecture-v2.png)에서 전체 구조를 확인하세요. v2는 **4개 핵심 모듈**(`records` · `review` · `retrieval` · `answering`)과 **실행·전달 계층**(`adapters` · `mcp_gateway` · `contracts` · `storage`)으로 구성됩니다.
 
 - 운영 조립 경로: `mcp_gateway/server.py` → `mcp_gateway/managed.py` + `adapters/runtime.py(connect_managed)` → `adapters/gateway.py`
 - `team_memory/store.py`는 기존 해시 기준 파일이므로 시그니처를 임의로 깨뜨리지 마세요.

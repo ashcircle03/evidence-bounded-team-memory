@@ -3,7 +3,7 @@
 > **Zero-Extraction Sentence-Span Grounding + Bidirectional State Graph over MCP**  
 > 팀의 의사결정·수정·충돌 이력을 원문 문장 스팬 단위로 추적하고, 관리자(`--manager`) 승인 상태에 따라 검증된 근거 패킷만 반환하는 **MCP 기반 팀 메모리 시스템**입니다.
 
-![System Architecture v2](docs/assets/system_architecture_v2.svg)
+![System Architecture v2](docs/assets/yushiness-architecture-v2.png)
 
 ---
 
@@ -18,6 +18,12 @@
 - **2단계 문장-스팬 비교 (`whole,sent`)**: 새 기록 등록 시 `history.search`로 찾은 후보 문서에 대해 `SCREEN`(변경/충돌 문서 선별) → `SELECT_SENT`(변경된 정확한 원문 문장 스팬 바인딩)를 수행합니다. 다중 사실 문서에서 수정되지 않은 다른 문장은 보존됩니다.
 - **양방향 상태 그래프 (`evidence_packet.py`)**: 질의 시 검색된 앵커 스팬을 기준으로 `approved` 후속 정정은 **정방향(Forward)** 으로 따라가 최신 확정 본문을 찾고, `rejected`/`pending` 제안은 **역방향(Backward Fallback)** 으로 직전 유효 원문을 복구합니다. 분기(fork)나 순환(cycle)이 발견되면 임의로 고르지 않고 보류(`abstained`)합니다.
 - **MCP 경량 전달 (`get_evidence`)**: 전체 문서 덩어리 대신 현재 유효 스팬·상태 이력·충돌 정보를 담은 컴팩트 JSON 패킷을 반환해 호스트 모델의 토큰 소모를 줄이고 정확도를 높입니다.
+
+### Write Path & Read Path
+![Write Path and Read Path](docs/assets/yushiness-write-read-v2.png)
+
+### Deterministic State-Graph Walk (0 LLM Calls)
+![State-Graph Walk](docs/assets/yushiness-state-graph-walk-v2.png)
 
 ---
 
