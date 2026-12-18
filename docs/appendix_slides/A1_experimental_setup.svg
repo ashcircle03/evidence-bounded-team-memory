@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <!-- Top Header -->
+  <text x="64" y="48" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#5F7547">APPENDIX A1</text>
+  <text x="64" y="88" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#1B1F17">Experimental Setup &amp; Fair Protocol</text>
+  <text x="64" y="118" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="500" fill="#586252">Frozen codebase, disjoint entity pool, identical backend, and blind dual-judge scoring.</text>
+  <line x1="64" y1="138" x2="1216" y2="138" stroke="#DDE1D9" stroke-width="1.4" />
+  
+  <!-- Left Column: Models, Compute & Compared Systems -->
+  <text x="64" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">1. MODELS &amp; BENCHMARK</text>
+  <rect x="64" y="186" width="556" height="196" rx="12" fill="#F0F4EC" stroke="#DDE1D9" stroke-width="1.4" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14.5">
+    <text x="86" y="218" font-weight="700" fill="#405333">Backend LLM</text>
+    <text x="236" y="218" font-weight="500" fill="#1B1F17">Qwen3-8B (vLLM, Aurora GPU cluster)</text>
+    <line x1="86" y1="234" x2="598" y2="234" stroke="#DCE5D3" stroke-width="1" />
+
+    <text x="86" y="260" font-weight="700" fill="#405333">Embeddings</text>
+    <text x="236" y="260" font-weight="500" fill="#1B1F17">all-MiniLM-L6-v2 + BM25 (RRF fusion)</text>
+    <line x1="86" y1="276" x2="598" y2="276" stroke="#DCE5D3" stroke-width="1" />
+
+    <text x="86" y="302" font-weight="700" fill="#405333">Host Agent</text>
+    <text x="236" y="302" font-weight="500" fill="#1B1F17">Gemini Flash (consumes evidence packet only)</text>
+    <line x1="86" y1="318" x2="598" y2="318" stroke="#DCE5D3" stroke-width="1" />
+
+    <text x="86" y="344" font-weight="700" fill="#405333">Held-Out Test</text>
+    <text x="236" y="344" font-weight="500" fill="#1B1F17">120 cases · 8 scenarios × 15 · disjoint entities</text>
+    <text x="236" y="366" font-size="13" font-weight="500" fill="#586252">Code frozen before single test run; 135 updates, 165 queries</text>
+  </g>
+
+  <text x="64" y="416" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">2. COMPARED SYSTEMS (7 ARMS)</text>
+  <rect x="64" y="430" width="556" height="218" rx="12" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.4" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5">
+    <text x="86" y="460" font-weight="700" fill="#405333">M2v2 (Ours)</text>
+    <text x="220" y="460" fill="#1B1F17">Zero-extraction span links + bidirectional graph</text>
+
+    <text x="86" y="490" font-weight="700" fill="#5F7547">M1v2 (Abl.)</text>
+    <text x="220" y="490" fill="#586252">Identical retrieval &amp; links, graph expand=False</text>
+
+    <text x="86" y="520" font-weight="700" fill="#586252">B0 / B1 / B2</text>
+    <text x="220" y="520" fill="#586252">Hybrid RAG / Full-Context (20 docs) / Doc Filter</text>
+
+    <text x="86" y="550" font-weight="700" fill="#8C6826">Mem0</text>
+    <text x="220" y="550" fill="#586252">mem0ai v2.2.1 · LLM Fact CRUD + Qdrant store</text>
+
+    <text x="86" y="580" font-weight="700" fill="#B65D47">Graphiti</text>
+    <text x="220" y="580" fill="#586252">graphiti-core[relate] · Bi-temporal KG</text>
+
+    <line x1="86" y1="598" x2="598" y2="598" stroke="#EEF0EC" stroke-width="1" />
+    <text x="86" y="624" font-size="12.5" font-weight="600" fill="#969B94">Excluded: SpeakerMem-R1 (unreleased 3B writer weights; dialogue domain)</text>
+  </g>
+
+  <!-- Right Column: Fairness Controls & Blind Dual-Judge Protocol -->
+  <text x="660" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#8C6826">3. FAIRNESS CONTROLS</text>
+  <rect x="660" y="186" width="556" height="196" rx="12" fill="#F3F2E9" stroke="#DDE1D9" stroke-width="1.4" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14">
+    <circle cx="684" cy="218" r="4" fill="#405333" />
+    <text x="700" y="223" font-weight="700" fill="#1B1F17">Identical SCREEN prompt</text>
+    <text x="700" y="244" font-size="13" fill="#586252">Word-for-word identical across B0, B1, B2, M1v2, M2v2.</text>
+
+    <circle cx="684" cy="276" r="4" fill="#405333" />
+    <text x="700" y="281" font-weight="700" fill="#1B1F17">Explicit review events for Mem0 &amp; Graphiti</text>
+    <text x="700" y="302" font-size="13" fill="#586252">Manager APPROVED / REJECTED decisions ingested explicitly.</text>
+
+    <circle cx="684" cy="334" r="4" fill="#405333" />
+    <text x="700" y="339" font-weight="700" fill="#1B1F17">Relaxed citation credit for external memories</text>
+    <text x="700" y="360" font-size="13" fill="#586252">Doc-level source match accepted even when text is rewritten.</text>
+  </g>
+
+  <text x="660" y="416" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">4. BLIND DUAL-JUDGE &amp; STATISTICS</text>
+  <rect x="660" y="430" width="556" height="218" rx="12" fill="#FFFFFF" stroke="#405333" stroke-width="1.6" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14">
+    <text x="684" y="462" font-weight="700" fill="#1B1F17">Blind Panel:</text>
+    <text x="782" y="462" fill="#586252">2 LLM judges (system names hidden) + tiebreaker</text>
+
+    <text x="684" y="492" font-weight="700" fill="#1B1F17">Strict Pass:</text>
+    <text x="782" y="492" fill="#586252">Both factual content AND citation must pass</text>
+
+    <!-- 3 Mini KPI boxes inside -->
+    <rect x="684" y="514" width="160" height="70" rx="8" fill="#F0F4EC" />
+    <text x="764" y="544" text-anchor="middle" font-size="22" font-weight="800" fill="#405333">κ = 0.992</text>
+    <text x="764" y="568" text-anchor="middle" font-size="12" font-weight="600" fill="#586252">Content agreement</text>
+
+    <rect x="858" y="514" width="160" height="70" rx="8" fill="#F0F4EC" />
+    <text x="938" y="544" text-anchor="middle" font-size="22" font-weight="800" fill="#405333">κ = 0.962</text>
+    <text x="938" y="568" text-anchor="middle" font-size="12" font-weight="600" fill="#586252">Citation agreement</text>
+
+    <rect x="1032" y="514" width="160" height="70" rx="8" fill="#F3F2E9" />
+    <text x="1112" y="544" text-anchor="middle" font-size="22" font-weight="800" fill="#8C6826">5,000×</text>
+    <text x="1112" y="568" text-anchor="middle" font-size="12" font-weight="600" fill="#586252">Paired bootstrap CI</text>
+
+    <text x="684" y="622" font-size="12.5" font-weight="500" fill="#586252">A2 retrieval isolation prevents legacy read-side graph leaks in M1v2.</text>
+  </g>
+
+  <!-- Quiet Footer -->
+  <line x1="64" y1="670" x2="1216" y2="670" stroke="#EEF0EC" stroke-width="1.2" />
+  <text x="64" y="694" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#969B94">Evidence-Bounded Team Memory (v2.0.0) · Frozen test_v2.jsonl (Aurora Jobs 133448, 133607–133609)</text>
+</svg>

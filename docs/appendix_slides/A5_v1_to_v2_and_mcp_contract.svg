@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <!-- Top Header -->
+  <text x="64" y="48" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#5F7547">APPENDIX A5</text>
+  <text x="64" y="88" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#1B1F17">Zero-Extraction Cost Breakthrough &amp; MCP Contract</text>
+  <text x="64" y="118" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="500" fill="#586252">Removing write-time LLM extraction cut backend cost from 6.6× to 0.89× of Hybrid RAG.</text>
+  <line x1="64" y1="138" x2="1216" y2="138" stroke="#DDE1D9" stroke-width="1.4" />
+  
+  <!-- Left: v1 -> v2 Cost Breakthrough -->
+  <text x="64" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">ZERO-EXTRACTION COST BREAKTHROUGH (V1 → V2)</text>
+
+  <!-- Highlight Stat Banner -->
+  <rect x="64" y="188" width="560" height="96" rx="12" fill="#F0F4EC" stroke="#405333" stroke-width="1.8" />
+  <text x="90"  y="236" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#969B94" text-decoration="line-through">6.6×</text>
+  <text x="184" y="236" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#586252">→</text>
+  <text x="232" y="238" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" fill="#405333">0.89×</text>
+  <text x="356" y="226" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Cheaper than Hybrid RAG</text>
+  <text x="356" y="248" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" fill="#586252">Removed write-time record_graph</text>
+  <text x="356" y="266" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" fill="#586252">LLM extraction (seed_calls = 0)</text>
+
+  <!-- Stage-by-Stage Backend Token Table -->
+  <rect x="64" y="308" width="560" height="32" rx="6" fill="#405333" />
+  <text x="80"  y="329" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">ARM</text>
+  <text x="194" y="329" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">SEED</text>
+  <text x="304" y="329" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">WRITE</text>
+  <text x="414" y="329" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">READ</text>
+  <text x="534" y="329" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">TOTAL TOK</text>
+  <text x="610" y="329" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">VS B0</text>
+
+  <!-- Row B0 -->
+  <rect x="64" y="344" width="560" height="44" fill="#FFFFFF" />
+  <text x="80"  y="371" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#586252">B0 (Hybrid)</text>
+  <text x="194" y="371" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#969B94">0</text>
+  <text x="304" y="371" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#586252">1,254</text>
+  <text x="414" y="371" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#586252">1,507</text>
+  <text x="534" y="371" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1B1F17">2,761</text>
+  <text x="610" y="371" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">1.00×</text>
+  <line x1="64" y1="388" x2="624" y2="388" stroke="#EEF0EC" stroke-width="1" />
+
+  <!-- Row B1 -->
+  <rect x="64" y="388" width="560" height="44" fill="#FAFAF7" />
+  <text x="80"  y="415" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#586252">B1 (Full-Ctx)</text>
+  <text x="194" y="415" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#969B94">0</text>
+  <text x="304" y="415" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#586252">—</text>
+  <text x="414" y="415" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#586252">—</text>
+  <text x="534" y="415" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1B1F17">3,734</text>
+  <text x="610" y="415" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#8C6826">1.35×</text>
+  <line x1="64" y1="432" x2="624" y2="432" stroke="#EEF0EC" stroke-width="1" />
+
+  <!-- Row M2v2 -->
+  <rect x="64" y="432" width="560" height="48" fill="#F0F4EC" />
+  <text x="80"  y="461" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14" font-weight="800" fill="#405333">M2v2 (Ours)</text>
+  <text x="194" y="461" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#405333">0</text>
+  <text x="304" y="461" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1B1F17">1,289</text>
+  <text x="414" y="461" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="800" fill="#405333">1,165</text>
+  <text x="534" y="461" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="800" fill="#405333">2,453</text>
+  <text x="610" y="461" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14" font-weight="800" fill="#405333">0.89×</text>
+
+  <!-- Read-savings note -->
+  <rect x="64" y="504" width="560" height="116" rx="10" fill="#F3F2E9" stroke="#DDE1D9" stroke-width="1.2" />
+  <text x="86" y="532" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1B1F17">Why Read is -22.7% cheaper than Hybrid RAG</text>
+  <text x="86" y="558" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">• Superseded &amp; duplicate spans are pruned at the graph boundary.</text>
+  <text x="86" y="582" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">• Read tokens drop from 1,507 (B0) → 1,165 (M2v2).</text>
+  <text x="86" y="606" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">• 0 fatal errors, 0 aux errors across all 120 cases.</text>
+
+  <!-- Right: MCP Governance Contract & Real JSON Packet -->
+  <text x="664" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">MCP TOOL CONTRACT &amp; RBAC</text>
+  <rect x="664" y="188" width="552" height="168" rx="12" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.4" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5">
+    <rect x="684" y="206" width="124" height="28" rx="6" fill="#F0F4EC" stroke="#405333" stroke-width="1.2" />
+    <text x="746" y="225" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" fill="#405333">add_record</text>
+    <text x="822" y="225" fill="#1B1F17">--allow-write · idempotent ingest journal</text>
+
+    <rect x="684" y="252" width="124" height="28" rx="6" fill="#F3F2E9" stroke="#C69A4B" stroke-width="1.2" />
+    <text x="746" y="271" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" fill="#8C6826">review</text>
+    <text x="822" y="271" fill="#1B1F17">--allow-review + --manager match only</text>
+
+    <rect x="684" y="298" width="124" height="28" rx="6" fill="#405333" />
+    <text x="746" y="317" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" fill="#FFFFFF">get_evidence</text>
+    <text x="822" y="317" fill="#1B1F17">read-only · returns ~231 tok JSON packet</text>
+  </g>
+
+  <text x="664" y="392" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">REAL GET_EVIDENCE PACKET (DEMO CASE · 179 TOK)</text>
+  <rect x="664" y="406" width="552" height="214" rx="12" fill="#1B1F17" />
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#DCE5D3">
+    <text x="686" y="434">{"claims": [{</text>
+    <text x="702" y="456" fill="#FFFFFF">"text": "At Onyx Grid, tier-one SLA is 17 minutes.",</text>
+    <text x="702" y="478" fill="#8EA47B">"refs": [{"source_id": "doc1", "start": 0, "end": 72}]</text>
+    <text x="686" y="500">}], "context": [{</text>
+    <text x="702" y="522" fill="#F3F2E9">"source_id": "doc6", "start": 0, "end": 120</text>
+    <text x="686" y="544">}], "state": [{</text>
+    <text x="702" y="566" fill="#C69A4B">"status": "rejected", "effect": "none",</text>
+    <text x="702" y="588" fill="#8EA47B">"reviewer": "team", "previous": "doc1[0:72]"</text>
+    <text x="686" y="610">}]}</text>
+  </g>
+
+  <!-- Quiet Footer -->
+  <line x1="64" y1="670" x2="1216" y2="670" stroke="#EEF0EC" stroke-width="1.2" />
+  <text x="64" y="694" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#969B94">Zero seed_calls · Read tokens -22.7% vs. B0 · Real get_evidence packet from demo case f44588e1 (Onyx Grid)</text>
+</svg>

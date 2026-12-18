@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <!-- Top Header -->
+  <text x="64" y="48" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#5F7547">APPENDIX A6</text>
+  <text x="64" y="88" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#1B1F17">Limitations &amp; Future Work</text>
+  <text x="64" y="118" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="500" fill="#586252">Honest boundaries of the current evaluation and concrete engineering next steps.</text>
+  <line x1="64" y1="138" x2="1216" y2="138" stroke="#DDE1D9" stroke-width="1.4" />
+  
+    <rect x="64" y="176" width="556" height="222" rx="14" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+    <rect x="88" y="198" width="38" height="26" rx="6" fill="#F0F4EC" stroke="#8EA47B" stroke-width="1.2" />
+    <text x="107" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#405333">01</text>
+    <text x="138" y="217" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#1B1F17">Single Local Backend (Qwen3-8B)</text>
+
+    <text x="88" y="254" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#B65D47">LIMITATION</text>
+    <text x="88" y="276" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">All MCP server runs used a single Qwen3-8B model via vLLM.</text>
+    <text x="88" y="296" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">Cross-family generalization has not yet been measured.</text>
+
+    <line x1="88" y1="314" x2="596" y2="314" stroke="#EEF0EC" stroke-width="1.2" />
+
+    <text x="88" y="338" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#405333">FUTURE WORK</text>
+    <text x="88" y="360" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">Benchmark 3B lightweight &amp; cross-family models (Llama-3,</text>
+    <text x="88" y="380" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">Mistral) on the same frozen test_v2 evaluation split.</text>
+    <rect x="660" y="176" width="556" height="222" rx="14" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+    <rect x="684" y="198" width="38" height="26" rx="6" fill="#F0F4EC" stroke="#8EA47B" stroke-width="1.2" />
+    <text x="703" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#405333">02</text>
+    <text x="734" y="217" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#1B1F17">Controlled Synthetic English Corpus</text>
+
+    <text x="684" y="254" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#B65D47">LIMITATION</text>
+    <text x="684" y="276" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">Structured English sentences isolate failure modes cleanly,</text>
+    <text x="684" y="296" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">but omit noisy Slack threads, Markdown tables, and Korean.</text>
+
+    <line x1="684" y1="314" x2="1192" y2="314" stroke="#EEF0EC" stroke-width="1.2" />
+
+    <text x="684" y="338" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#405333">FUTURE WORK</text>
+    <text x="684" y="360" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">Evaluate on real team Slack logs, Markdown wikis, tables,</text>
+    <text x="684" y="380" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">and Korean / multilingual collaborative documents.</text>
+    <rect x="64" y="426" width="556" height="222" rx="14" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+    <rect x="88" y="448" width="38" height="26" rx="6" fill="#F0F4EC" stroke="#8EA47B" stroke-width="1.2" />
+    <text x="107" y="466" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#405333">03</text>
+    <text x="138" y="467" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#1B1F17">Single-Sentence Binding Conservatism</text>
+
+    <text x="88" y="504" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#B65D47">LIMITATION</text>
+    <text x="88" y="526" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">On 1-sentence hist4 docs, SELECT_SENT returned empty links</text>
+    <text x="88" y="546" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">in 3/30 cases even after SCREEN flagged a correction.</text>
+
+    <line x1="88" y1="564" x2="596" y2="564" stroke="#EEF0EC" stroke-width="1.2" />
+
+    <text x="88" y="588" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#405333">FUTURE WORK</text>
+    <text x="88" y="610" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">Enable deterministic 1×1 span binding when both docs have</text>
+    <text x="88" y="630" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">one sentence, keeping multi-fact safety intact.</text>
+    <rect x="660" y="426" width="556" height="222" rx="14" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.6" />
+    <rect x="684" y="448" width="38" height="26" rx="6" fill="#F0F4EC" stroke="#8EA47B" stroke-width="1.2" />
+    <text x="703" y="466" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#405333">04</text>
+    <text x="734" y="467" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#1B1F17">Same-Vendor Judge Panel &amp; Human Audit</text>
+
+    <text x="684" y="504" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#B65D47">LIMITATION</text>
+    <text x="684" y="526" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">Blind dual LLM judges reached κ = 0.96–0.99, but belong to</text>
+    <text x="684" y="546" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" fill="#586252">the same model family; human audit is not yet scored.</text>
+
+    <line x1="684" y1="564" x2="1192" y2="564" stroke="#EEF0EC" stroke-width="1.2" />
+
+    <text x="684" y="588" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#405333">FUTURE WORK</text>
+    <text x="684" y="610" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">Finish scoring the prepared 40-case stratified blind human</text>
+    <text x="684" y="630" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1B1F17">audit sheet (evaluation/final_mcp_v2/human_audit.py).</text>
+  <!-- Quiet Footer -->
+  <line x1="64" y1="670" x2="1216" y2="670" stroke="#EEF0EC" stroke-width="1.2" />
+  <text x="64" y="694" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#969B94">Repository: github.com/ashcircle03/evidence-bounded-team-memory · Reproducible SHA-256 dataset &amp; scripts</text>
+</svg>

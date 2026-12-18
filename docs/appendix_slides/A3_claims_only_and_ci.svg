@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <!-- Top Header -->
+  <text x="64" y="48" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#5F7547">APPENDIX A3</text>
+  <text x="64" y="88" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#1B1F17">Claims-Only Evaluation &amp; 95% Bootstrap CIs</text>
+  <text x="64" y="118" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="500" fill="#586252">Without raw document dumps, RAG baselines collapse while Yushiness stays at 97.5%.</text>
+  <line x1="64" y1="138" x2="1216" y2="138" stroke="#DDE1D9" stroke-width="1.4" />
+  
+  <!-- Left: Claims-Only vs Full-Packet Bar Chart -->
+  <text x="64" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">HOST ACCURACY: CLAIMS-ONLY VS. FULL PACKET</text>
+  <!-- Legend -->
+  <rect x="64" y="188" width="16" height="12" rx="3" fill="#405333" />
+  <text x="86" y="199" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1B1F17">claims_only (Ours / Baselines in gold)</text>
+  <rect x="330" y="188" width="16" height="12" rx="3" fill="#8EA47B" />
+  <text x="352" y="199" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#586252">full_packet</text>
+  
+    <text x="64" y="240" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="800" fill="#405333">Yushiness (Ours)</text>
+    <!-- Claims-only bar -->
+    <rect x="64" y="252" width="331" height="22" rx="5" fill="#405333" />
+    <text x="405" y="268" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#405333">97.5% (117/120)</text>
+    <!-- Full-packet bar -->
+    <rect x="64" y="280" width="334" height="22" rx="5" fill="#8EA47B" />
+    <text x="408" y="296" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#586252">98.3% (118/120)</text>
+    <text x="64" y="336" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600" fill="#1B1F17">Full-Context (B1)</text>
+    <!-- Claims-only bar -->
+    <rect x="64" y="348" width="206" height="22" rx="5" fill="#C69A4B" />
+    <text x="280" y="364" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#C69A4B">60.8% (73/120)</text>
+    <!-- Full-packet bar -->
+    <rect x="64" y="376" width="314" height="22" rx="5" fill="#DDE1D9" />
+    <text x="388" y="392" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#586252">92.5% (111/120)</text>
+    <text x="64" y="432" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600" fill="#1B1F17">Hybrid RAG (B0)</text>
+    <!-- Claims-only bar -->
+    <rect x="64" y="444" width="184" height="22" rx="5" fill="#C69A4B" />
+    <text x="258" y="460" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#C69A4B">54.2% (65/120)</text>
+    <!-- Full-packet bar -->
+    <rect x="64" y="472" width="272" height="22" rx="5" fill="#DDE1D9" />
+    <text x="346" y="488" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#586252">80.0% (96/120)</text>
+    <text x="64" y="528" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600" fill="#1B1F17">Doc Filter (B2)</text>
+    <!-- Claims-only bar -->
+    <rect x="64" y="540" width="141" height="22" rx="5" fill="#C69A4B" />
+    <text x="215" y="556" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#C69A4B">41.7% (50/120)</text>
+    <!-- Full-packet bar -->
+    <rect x="64" y="568" width="130" height="22" rx="5" fill="#DDE1D9" />
+    <text x="204" y="584" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#586252">38.3% (46/120)</text>
+  <rect x="64" y="616" width="526" height="38" rx="8" fill="#F0F4EC" />
+  <text x="80" y="640" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#405333">B1 drops -31.7 pp without 2,499-tok raw dumps; Ours stays 97.5%.</text>
+
+  <!-- Right: Paired Bootstrap 95% CI Table -->
+  <text x="612" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">PAIRED BOOTSTRAP 95% CI (5,000 RESAMPLES, N = 120)</text>
+  <rect x="612" y="184" width="604" height="30" rx="6" fill="#405333" />
+  <text x="624" y="204" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">SUITE</text>
+  <text x="760" y="204" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">COMPARISON</text>
+  <text x="954" y="204" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">DIFF</text>
+  <text x="1096" y="204" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">95% CI (pp)</text>
+  <text x="1162" y="204" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">RESULT</text>
+  
+    <rect x="612" y="218" width="604" height="42" fill="#FFFFFF" />
+    <text x="624" y="242" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Backend (test_v2)</text>
+    <text x="760" y="242" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − M1v2</text>
+    <text x="954" y="242" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+10.00 pp</text>
+    <text x="1096" y="242" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+4.17, +16.67]</text>
+    <rect x="1126" y="227" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="242" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="260" x2="1216" y2="260" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="262" width="604" height="42" fill="#FAFAF7" />
+    <text x="624" y="286" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Backend (test_v2)</text>
+    <text x="760" y="286" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − B1 (Full)</text>
+    <text x="954" y="286" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+18.33 pp</text>
+    <text x="1096" y="286" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+10.0, +26.7]</text>
+    <rect x="1126" y="271" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="286" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="304" x2="1216" y2="304" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="306" width="604" height="42" fill="#FFFFFF" />
+    <text x="624" y="330" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Backend (test_v2)</text>
+    <text x="760" y="330" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − B0 (Hybrid)</text>
+    <text x="954" y="330" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+25.83 pp</text>
+    <text x="1096" y="330" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+17.5, +34.2]</text>
+    <rect x="1126" y="315" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="330" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="348" x2="1216" y2="348" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="350" width="604" height="42" fill="#F0F4EC" />
+    <text x="624" y="374" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Host (claims_only)</text>
+    <text x="760" y="374" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − B1 (Full)</text>
+    <text x="954" y="374" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+36.67 pp</text>
+    <text x="1096" y="374" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+28.3, +45.8]</text>
+    <rect x="1126" y="359" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="374" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="392" x2="1216" y2="392" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="394" width="604" height="42" fill="#F0F4EC" />
+    <text x="624" y="418" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Host (claims_only)</text>
+    <text x="760" y="418" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − B0 (Hybrid)</text>
+    <text x="954" y="418" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+43.33 pp</text>
+    <text x="1096" y="418" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+35.0, +52.5]</text>
+    <rect x="1126" y="403" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="418" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="436" x2="1216" y2="436" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="438" width="604" height="42" fill="#FAFAF7" />
+    <text x="624" y="462" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Host (full_packet)</text>
+    <text x="760" y="462" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − B1 (Full)</text>
+    <text x="954" y="462" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+5.83 pp</text>
+    <text x="1096" y="462" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+2.50, +10.83]</text>
+    <rect x="1126" y="447" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="480" x2="1216" y2="480" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="482" width="604" height="42" fill="#FFFFFF" />
+    <text x="624" y="506" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Host (full_packet)</text>
+    <text x="760" y="506" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − Graphiti</text>
+    <text x="954" y="506" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#405333">+64.17 pp</text>
+    <text x="1096" y="506" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[+55.8, +72.5]</text>
+    <rect x="1126" y="491" width="72" height="22" rx="5" fill="#DCE5D3" />
+    <text x="1162" y="506" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#405333">Sig.</text>
+    <line x1="612" y1="524" x2="1216" y2="524" stroke="#EEF0EC" stroke-width="1" />
+    <rect x="612" y="526" width="604" height="42" fill="#FAFAF7" />
+    <text x="624" y="550" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#969B94">Host (full_packet)</text>
+    <text x="760" y="550" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1F17">Ours − Mem0</text>
+    <text x="954" y="550" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#586252">+2.50 pp</text>
+    <text x="1096" y="550" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#586252">[-1.67, +6.67]</text>
+    <rect x="1126" y="535" width="72" height="22" rx="5" fill="#F3F2E9" />
+    <text x="1162" y="550" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#8C6826">On par</text>
+    <line x1="612" y1="568" x2="1216" y2="568" stroke="#EEF0EC" stroke-width="1" />
+  <text x="612" y="636" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#586252">Judge agreement: test_v2 (100% / 98.0%), claims (100% / 99.9%), full (100% / 99.2%).</text>
+
+  <!-- Quiet Footer -->
+  <line x1="64" y1="670" x2="1216" y2="670" stroke="#EEF0EC" stroke-width="1.2" />
+  <text x="64" y="694" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#969B94">5,000-resample paired bootstrap (seed=42) · Dual blind judges with tiebreaker · All CI bounds in percentage points</text>
+</svg>

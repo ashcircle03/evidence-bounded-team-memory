@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <!-- Top Header -->
+  <text x="64" y="48" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#5F7547">APPENDIX A4</text>
+  <text x="64" y="88" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#1B1F17">Error Attribution &amp; Oracle Upper Bound</text>
+  <text x="64" y="118" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="500" fill="#586252">60% of backend misses are coexist over-citations recovered by the host LLM; oracle graph reaches 98.1%.</text>
+  <line x1="64" y1="138" x2="1216" y2="138" stroke="#DDE1D9" stroke-width="1.4" />
+  
+  <!-- Left: Full Breakdown of 15/120 Backend Failures -->
+  <text x="64" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#B65D47">ERROR ATTRIBUTION · ALL 15 BACKEND MISSES (105 / 120)</text>
+
+  <!-- Stacked Proportion Bar -->
+  <rect x="64"  y="194" width="372" height="34" rx="6" fill="#C69A4B" />
+  <text x="250" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">60.0% · Over-citation (9)</text>
+  <rect x="442" y="194" width="166" height="34" rx="6" fill="#B65D47" />
+  <text x="525" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">26.7% (4)</text>
+  <rect x="614" y="194" width="42"  height="34" rx="6" fill="#586252" />
+  <text x="635" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="662" y="194" width="42"  height="34" rx="6" fill="#969B94" />
+  <text x="683" y="216" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+
+  <!-- 4 Clean Attribution Cards -->
+  <rect x="64" y="248" width="640" height="96" rx="10" fill="#F3F2E9" stroke="#C69A4B" stroke-width="1.6" />
+  <text x="86" y="276" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#8C6826">1. Read-2 _select Over-Citation — 9 / 15 (60.0%)</text>
+  <text x="86" y="300" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">scale_coexist (5) · partial_reject_coexist (3) · scale_retain (1)</text>
+  <text x="86" y="324" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#405333">Right sentence found (content=1), extra neighbor attached → Host LLM recovers to 15/15!</text>
+
+  <rect x="64" y="360" width="640" height="84" rx="10" fill="#FFFFFF" stroke="#B65D47" stroke-width="1.4" />
+  <text x="86" y="388" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#B65D47">2. Write-2 SCREEN Target Miss — 4 / 15 (26.7%)</text>
+  <text x="86" y="412" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">scale_retain (3) · partial_reject_coexist (1) — screening missed target doc.</text>
+  <text x="86" y="432" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#586252">Write-side Recall is 95.8% (115/120); 4 misses account for 27% of all errors.</text>
+
+  <rect x="64" y="460" width="640" height="72" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.4" />
+  <text x="86" y="488" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1B1F17">3. Write-3 SELECT_SENT Bind Fail — 1 / 15 (6.7%)</text>
+  <text x="86" y="512" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">chain_2hop_drift (1) — screened correctly, returned empty links=[].</text>
+
+  <rect x="64" y="548" width="640" height="72" rx="10" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.4" />
+  <text x="86" y="576" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1B1F17">4. Read-2 _select Wrong/Missing — 1 / 15 (6.7%)</text>
+  <text x="86" y="600" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" fill="#586252">chain_2hop_drift (1) — anchor not selected at query time.</text>
+
+  <!-- Right Column: Oracle Upper Bound & Controlled History -->
+  <text x="744" y="172" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">ORACLE GRAPH UPPER BOUND (AUX)</text>
+  <rect x="744" y="194" width="472" height="198" rx="12" fill="#F0F4EC" stroke="#405333" stroke-width="1.8" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+    <text x="770" y="226" font-size="13.5" font-weight="600" fill="#586252">When exact write-time links are provided (n = 105):</text>
+    <text x="770" y="280" font-size="44" font-weight="800" fill="#405333">98.1%</text>
+    <text x="916" y="274" font-size="18" font-weight="700" fill="#1B1F17">103 / 105</text>
+    <text x="916" y="298" font-size="13" font-weight="600" fill="#5F7547">vs. M1v2 84.8% (89/105)</text>
+    <line x1="770" y1="322" x2="1190" y2="322" stroke="#DCE5D3" stroke-width="1.2" />
+    <text x="770" y="348" font-size="13" font-weight="700" fill="#405333">+13.33 pp (95% CI [+6.67, +20.95])</text>
+    <text x="770" y="370" font-size="12.5" fill="#586252">Read-side resolution is near-ceiling; write linking is the bottleneck.</text>
+  </g>
+
+  <text x="744" y="424" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#405333">CONTROLLED MULTI-HOP HISTORY (HIST4, N = 30)</text>
+  <rect x="744" y="440" width="472" height="180" rx="12" fill="#FFFFFF" stroke="#DDE1D9" stroke-width="1.4" />
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+    <text x="770" y="476" font-size="14" font-weight="700" fill="#405333">expand=True</text>
+    <rect x="890" y="460" width="240" height="22" rx="5" fill="#405333" />
+    <text x="1142" y="476" font-size="14" font-weight="800" fill="#405333">93.3%</text>
+
+    <text x="770" y="522" font-size="14" font-weight="600" fill="#586252">expand=False</text>
+    <rect x="890" y="506" width="154" height="22" rx="5" fill="#969B94" />
+    <text x="1056" y="522" font-size="14" font-weight="700" fill="#586252">60.0%</text>
+
+    <line x1="770" y1="554" x2="1190" y2="554" stroke="#EEF0EC" stroke-width="1.2" />
+    <text x="770" y="582" font-size="13.5" font-weight="700" fill="#405333">Pure graph expansion gain: +33.3 pp (28/30 vs. 18/30)</text>
+    <text x="770" y="604" font-size="12.5" fill="#586252">Dual-judge agreement: 100.0% content · 100.0% citation (0 ties).</text>
+  </g>
+
+  <!-- Quiet Footer -->
+  <line x1="64" y1="670" x2="1216" y2="670" stroke="#EEF0EC" stroke-width="1.2" />
+  <text x="64" y="694" font-family="Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#969B94">Full decomposition of all 15/120 M2v2 backend misses · Controlled multi-hop hist4 (n = 30, 100% judge agreement)</text>
+</svg>
