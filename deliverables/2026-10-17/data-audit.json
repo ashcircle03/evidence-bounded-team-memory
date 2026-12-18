@@ -1,0 +1,135 @@
+{
+  "groupmem": {
+    "counts": {
+      "Finance": {
+        "abstention": 29,
+        "temporal": 45,
+        "term_ambiguity": 45,
+        "knowledge_update": 32,
+        "multi_hop": 48,
+        "user_implicit": 15
+      },
+      "Technology": {
+        "knowledge_update": 36,
+        "user_implicit": 28,
+        "temporal": 37,
+        "abstention": 28,
+        "term_ambiguity": 43,
+        "multi_hop": 41
+      },
+      "Manufacturing": {
+        "term_ambiguity": 11,
+        "abstention": 48,
+        "multi_hop": 45,
+        "user_implicit": 4,
+        "knowledge_update": 22,
+        "temporal": 43
+      },
+      "Healthcare": {
+        "knowledge_update": 17,
+        "abstention": 34,
+        "temporal": 37,
+        "multi_hop": 48,
+        "term_ambiguity": 7,
+        "user_implicit": 2
+      }
+    },
+    "total": 745,
+    "primary_total": 427
+  },
+  "qmsum": {
+    "train": {
+      "meetings": 162,
+      "query_summary_pairs": 1257,
+      "keys": [
+        "topic_list",
+        "general_query_list",
+        "specific_query_list",
+        "meeting_transcripts"
+      ],
+      "specific_query_keys": [
+        "query",
+        "answer",
+        "relevant_text_span"
+      ]
+    },
+    "val": {
+      "meetings": 35,
+      "query_summary_pairs": 272,
+      "keys": [
+        "topic_list",
+        "general_query_list",
+        "specific_query_list",
+        "meeting_transcripts"
+      ],
+      "specific_query_keys": [
+        "query",
+        "answer",
+        "relevant_text_span"
+      ]
+    },
+    "test": {
+      "meetings": 35,
+      "query_summary_pairs": 281,
+      "keys": [
+        "topic_list",
+        "general_query_list",
+        "specific_query_list",
+        "meeting_transcripts"
+      ],
+      "specific_query_keys": [
+        "query",
+        "answer",
+        "relevant_text_span"
+      ]
+    }
+  },
+  "bundled_pyarrow_available": false,
+  "writer_training": {
+    "networks_including_manual": 15,
+    "segments": 73,
+    "qa_items": 89,
+    "actions": 452,
+    "by_operation": {
+      "ADD": 430,
+      "UPDATE": 20,
+      "NOOP": 2
+    }
+  },
+  "evermembench": {
+    "qa_total": 2400,
+    "open_ended": 762,
+    "multiple_choice": 1638,
+    "by_type": {
+      "F_SH": 213,
+      "F_MH": 249,
+      "F_TP": 300,
+      "MA_C": 402,
+      "MA_P": 427,
+      "MA_U": 268,
+      "P_Style": 176,
+      "P_Skill": 169,
+      "P_Title": 196
+    },
+    "all_have_evidence": true,
+    "new_release_sha": "a6b210a32248e841967b7b64a64281d2ff3f669d",
+    "legacy_004_qa_count": 626
+  },
+  "halumem_sample": {
+    "sample_users": 1,
+    "sessions": 65,
+    "memory_point_keys": [
+      "index",
+      "memory_content",
+      "memory_type",
+      "is_update",
+      "original_memories",
+      "timestamp",
+      "event_source",
+      "importance",
+      "memory_source"
+    ],
+    "update_points": 142,
+    "sample_is_update_type": "str"
+  }
+}

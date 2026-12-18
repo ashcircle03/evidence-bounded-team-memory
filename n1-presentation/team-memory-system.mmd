@@ -1,0 +1,42 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Apple SD Gothic Neo, Pretendard, sans-serif","fontSize":"18px","lineColor":"#526B80","primaryTextColor":"#112F49","clusterBkg":"#F4F7FA","clusterBorder":"#C7D6DF"},"flowchart":{"curve":"linear","nodeSpacing":22,"rankSpacing":26,"wrappingWidth":340,"padding":12,"htmlLabels":true}}}%%
+flowchart LR
+  subgraph A["A　원문 등록"]
+    direction TB
+    D["팀 문서 · 작성자 · 시각<br/>출처 ID와 등록 요청 키"] --> I["Gateway · ingest<br/>쓰기 권한과 중복 요청 확인"]
+    I --> R["Records · record.append<br/>원문 보존과 주장 구절 연결"]
+    R --> S[("기록 버전 Sᵣ<br/>원문 · 출처 · 구절 위치")]
+    S --> X["Retrieval · evidence.prepare<br/>버전별 검색 색인 준비"]
+  end
+  subgraph B["B　관계 제안과 공식 검토"]
+    direction TB
+    K["Retrieval · history.search<br/>과거 후보 구절 최대 5개"] --> L["Relation · relations.compare<br/>대상 · 속성 · 적용 조건 비교"]
+    L --> P["상충 / 공존 / 관계없음<br/>주장 쌍별 판정과 양쪽 근거"]
+    P -->|상충 · 공존| V["Records · proposal.submit<br/>검토할 관계 제안 저장"]
+    V -. 검토 시 .-> H["검토자 · 승인 또는 반려<br/>기록 쌍 · 주제 · 조치 시각"] --> E["공식 검토 이벤트<br/>권한 확인 후 이력에 추가"]
+  end
+  subgraph C["C　질문 시점의 근거 검색"]
+    direction TB
+    Q["자연어 질문 · 조건<br/>선택한 모델과 기록 버전"] --> G["Gateway · ask<br/>조회 권한과 기록 버전 확인"]
+    G --> T[("Records · snapshot.get<br/>질문 시점의 원문과 검토 이력")]
+    T --> F["Retrieval · evidence.retrieve<br/>질문에 맞는 원문과 조치 검색"]
+    F --> U["근거 묶음<br/>구절 · 이벤트 · 범위 · 충족 여부"]
+  end
+  subgraph Z["D　답변 생성과 검증"]
+    direction TB
+    J{"필수 근거가 예산에서<br/>누락되었는가?"}
+    J -->|아니요| N["Answering · answer.generate<br/>Qwen3-8B 또는 사용자 모델"]
+    N --> Y["주장별 인용 검증<br/>검토 조치와 채택 근거 구분"]
+    Y --> O["최종 응답<br/>답변 유형 · 주장 · 인용 · 오류"]
+    J -->|예| W["생성 전 기권<br/>누락 사유 반환"]
+  end
+  A --> B
+  B -.-> C
+  C --> Z
+  classDef core fill:#153650,color:#FFFFFF,stroke:#153650
+  classDef store fill:#DEF3EE,color:#075A51,stroke:#218574
+  classDef io fill:#FFFFFF,color:#112F49,stroke:#8BA0B2
+  classDef gate fill:#FFF3DB,color:#784713,stroke:#C18A39
+  class I,R,K,L,G,F,N,X core
+  class S,T,U,E,V store
+  class D,Q,O,Y,P io
+  class J,H,W gate

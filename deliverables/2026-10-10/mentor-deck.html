@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 협업에서 주장은 어떻게 팀 지식이 되는가 · 멘토 미팅</title>
+<style>
+:root{--paper:#f5f3ed;--ink:#182733;--muted:#58656e;--line:#c9cfcd;--teal:#17675e;--red:#ac493a;--soft:#e8ece6;--scale:1}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);background:#14232e}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #e0a557;outline-offset:4px}
+.stage{position:absolute;inset:0 0 68px;display:grid;place-items:center;overflow:hidden}.deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--scale));transform-origin:center center}.slide{width:1600px;height:900px;padding:64px 88px 58px;background:var(--paper);position:absolute;inset:0;display:none;overflow:hidden}.slide.active{display:block}.slide:after{content:attr(data-num);position:absolute;right:88px;bottom:32px;font-size:18px;color:var(--muted);font-variant-numeric:tabular-nums}.kicker{font-size:22px;letter-spacing:.09em;font-weight:650;color:var(--teal);margin:0 0 22px}.slide h1{font-size:70px;letter-spacing:-.055em;line-height:1.22;max-width:1300px;margin:0}.slide h2{font-size:49px;line-height:1.26;letter-spacing:-.045em;margin:0 0 33px;font-weight:740}.slide h3{font-size:28px;letter-spacing:-.025em;margin:0 0 16px;line-height:1.4}.lead{font-size:31px;line-height:1.62;letter-spacing:-.022em;margin:0 0 30px;max-width:1280px}.body{font-size:27px;line-height:1.62;letter-spacing:-.018em}.small{font-size:22px;line-height:1.55}.muted{color:var(--muted)}.teal{color:var(--teal)}.red{color:var(--red)}.rule{height:1px;background:var(--line);margin:28px 0}.foot{position:absolute;left:88px;right:150px;bottom:36px;font-size:19px;line-height:1.45;color:var(--muted)}.foot a{color:var(--muted);text-decoration-thickness:1px;text-underline-offset:3px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:64px}.columns.wide-left{grid-template-columns:1.2fr 1fr}.stack{display:flex;flex-direction:column;gap:21px}.statement{border-left:5px solid var(--teal);padding:0 0 0 27px;margin:28px 0;font-size:33px;line-height:1.55;font-weight:630;letter-spacing:-.035em}.statement.warn{border-color:var(--red)}.quote{font-size:37px;line-height:1.5;letter-spacing:-.035em;margin:15px 0 24px;font-weight:650}.list{list-style:none;padding:0;margin:0}.list li{border-top:1px solid var(--line);padding:16px 0}.list li:last-child{border-bottom:1px solid var(--line)}.list b{display:inline-block;margin-right:12px}.row{display:grid;grid-template-columns:160px 1fr;gap:28px;padding:20px 0;border-top:1px solid var(--line)}.row:last-child{border-bottom:1px solid var(--line)}.row .label{color:var(--teal);font-size:26px;font-weight:700}.row p{margin:0;font-size:28px;line-height:1.5}.sequence{display:grid;grid-template-columns:repeat(5,1fr);gap:27px;margin:40px 0}.step{border-top:4px solid var(--ink);padding-top:21px}.step .ordinal{font-size:21px;color:var(--muted);font-variant-numeric:tabular-nums}.step h3{margin:17px 0 14px;font-size:28px}.step p{font-size:25px;line-height:1.6;margin:0}.step.alert{border-color:var(--red)}.step.alert h3{color:var(--red)}table{border-collapse:collapse;width:100%;font-size:25px;line-height:1.43;letter-spacing:-.02em}th{font-size:22px;color:var(--muted);font-weight:650;text-align:left;padding:16px 20px 18px 0;border-bottom:2px solid var(--ink)}td{padding:19px 24px 19px 0;border-bottom:1px solid var(--line);vertical-align:top}td:last-child,th:last-child{padding-right:0}.compact td{padding-top:15px;padding-bottom:15px}.compact{font-size:24px}.work{width:27%;font-weight:650}.work a{color:var(--ink);text-decoration:none}.work a:hover{text-decoration:underline}.cover{background:var(--ink);color:var(--paper)}.cover:after,.cover .foot{color:#b4c1c5}.cover .kicker{color:#8dc2b3;margin-bottom:48px}.cover .lead{margin:44px 0 0;max-width:1250px;color:#d1dcd9}.cover .meta{position:absolute;left:88px;bottom:110px;font-size:26px;line-height:1.7;color:#cad7d3}.cover .scope{font-size:23px;letter-spacing:.01em;color:#a7bab4;margin-top:16px}.eq{display:grid;grid-template-columns:1fr 1fr 1fr;gap:50px;margin:34px 0 20px}.eq h3{color:var(--teal);font-size:31px}.eq p{font-size:27px;line-height:1.6;margin:0}.aside-label{font-size:23px;font-weight:650;color:var(--teal);margin:32px 0 11px}.claim-example{background:var(--soft);padding:30px 34px;font-size:28px;line-height:1.6}.claim-example p{margin:0 0 15px}.claim-example p:last-child{margin:0}.metric{font-size:36px;color:var(--teal);font-weight:720;letter-spacing:-.035em}.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;letter-spacing:-.04em}.proposal{color:var(--muted);font-size:22px;margin-top:9px}.decisions{counter-reset:decisions;margin-top:16px}.decision{counter-increment:decisions;display:grid;grid-template-columns:73px 1fr;gap:24px;border-top:1px solid var(--line);padding:20px 0}.decision:before{content:"0" counter(decisions);font-size:31px;font-weight:700;color:var(--teal)}.decision h3{font-size:31px;margin:0 0 7px}.decision p{margin:0;font-size:25px;line-height:1.5;color:var(--muted)}
+.toolbar{position:absolute;bottom:0;left:0;right:0;height:68px;background:#14232e;color:#dbe5e0;display:flex;align-items:center;gap:16px;padding:0 26px;font-size:15px}.toolbar button{border:1px solid #40535c;background:transparent;color:inherit;border-radius:6px;padding:8px 13px;cursor:pointer;white-space:nowrap}.toolbar button:hover{background:#29404c}.toolbar button:disabled{opacity:.35;cursor:default}.slide-title{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}.counter{font-variant-numeric:tabular-nums;min-width:55px}.progress{position:absolute;bottom:68px;left:0;right:0;height:3px;z-index:2;background:#51616a}.progress span{display:block;background:#8dc2b3;height:100%;transition:width .18s ease}.hint{color:#99aeb8;white-space:nowrap}.notes{position:absolute;right:20px;top:20px;bottom:88px;width:min(450px,calc(100% - 40px));background:#fffdf7;color:var(--ink);z-index:10;border:1px solid var(--line);border-radius:6px;box-shadow:0 14px 45px #0007;display:none;padding:26px;overflow:auto;line-height:1.65;font-size:17px}.notes.open{display:block}.notes h2{font-size:20px;margin:0 0 15px}.notes button{float:right;font-size:18px;background:none;border:none;cursor:pointer;color:var(--ink)}.notes a{color:var(--teal);overflow-wrap:anywhere}.notes ul{padding-left:22px}.notes .note-source{border-top:1px solid var(--line);padding-top:15px;margin-top:18px;font-size:14px}.overview{display:none;position:absolute;inset:25px 45px 90px;background:var(--paper);z-index:20;padding:35px 45px;overflow:auto;box-shadow:0 14px 45px #0007}.overview.open{display:block}.overview h2{margin:0 0 24px;font-size:28px}.overview-list{display:grid;grid-template-columns:1fr 1fr;gap:0 45px}.overview button{border:none;background:none;text-align:left;padding:18px 0;border-top:1px solid var(--line);font-size:20px;color:var(--ink);cursor:pointer}.overview button:hover{color:var(--teal)}.overview button span{display:inline-block;width:43px;color:var(--teal)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}body.printing{overflow:auto}
+@media(max-width:780px){.hint,.slide-title{display:none}.toolbar{gap:7px;padding:0 12px;font-size:13px}.toolbar button{padding:8px 9px}.counter{margin-right:auto}.overview{inset:12px 12px 82px;padding:24px}.overview-list{grid-template-columns:1fr}.notes{font-size:15px}.toolbar #print{display:none}}
+@media(prefers-reduced-motion:reduce){.progress span{transition:none}}
+#exit-presenting{display:none;position:absolute;right:15px;top:15px;z-index:30;background:#14232ed9;color:white;border:1px solid #658178;border-radius:6px;padding:8px 12px;font-size:14px;cursor:pointer}body.presenting .stage{inset:0}body.presenting .toolbar{display:none}body.presenting .progress{bottom:0}body.presenting #exit-presenting{display:block}
+@page{size:1600px 900px;margin:0}
+@media print{html,body{height:auto;overflow:visible;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.stage{position:static;display:block;overflow:visible}.deck{position:static;left:auto;top:auto;width:auto;height:auto;transform:none}.slide{position:relative;display:block!important;width:1600px;height:900px;page-break-after:always;break-after:page;padding:64px 88px 58px}.slide:last-child{page-break-after:auto;break-after:auto}.toolbar,.progress,.notes,.overview,#exit-presenting{display:none!important}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<main class="stage" aria-label="멘토 미팅 발표 장표">
+<div class="deck">
+<section class="slide cover active" data-title="AI 협업에서 주장은 어떻게 팀 지식이 되는가" data-num="01">
+<p class="kicker">데이터분석 캡스톤디자인 · 연구 주제 및 구현 범위 제안</p>
+<h1>AI 협업에서 주장은<br>어떻게 팀 지식이 되는가</h1>
+<p class="lead">개인의 AI 해석이 공유 문서를 거쳐<br>팀에서 검증한 사실처럼 재사용되는 문제</p>
+<p class="scope">AI-mediated collaborative knowledge formation</p>
+<div class="meta">멘토 미팅 2026. 10. 11.<br>2인 팀 · 주제·최소 실험·MVP 범위 논의</div>
+<p class="foot">현재 단계: 문제 정의와 검증 계획 제안. 방법과 연구 기여는 미확정.</p>
+<template class="speaker">오늘은 큰 시스템을 약속하기보다 연구 가능한 실패를 정의할 수 있는지, 2인이 검증하고 구현할 최소 범위를 정하려고 합니다. Epistemic Status Collapse는 임시 명칭입니다. 실제 발생률과 새로운 기여는 아직 검증하지 않았습니다.</template>
+</section>
+<section class="slide" data-title="공유 과정에서 사라지는 정보" data-num="02">
+<p class="kicker">문제 영역</p><h2>공유 과정에서 사라지는 정보</h2>
+<p class="lead">각 팀원의 AI가 만든 해석을 다른 팀원의 AI가 다시 읽을 때,<br>근거·조건·누가 확인했는지의 경계가 약해질 수 있다.</p>
+<div class="sequence">
+<div class="step"><span class="ordinal">01</span><h3>원본 근거</h3><p>특정 조건에서<br>관찰한 결과</p></div>
+<div class="step"><span class="ordinal">02</span><h3>AI 해석</h3><p>관찰을 설명하는<br>추론과 일반화</p></div>
+<div class="step"><span class="ordinal">03</span><h3>개인 판단</h3><p>한 사람이 검토한<br>범위와 의견</p></div>
+<div class="step"><span class="ordinal">04</span><h3>공유 기록</h3><p>팀 문서에 남긴<br>요약과 결론</p></div>
+<div class="step alert"><span class="ordinal">05</span><h3>다른 AI의 재사용</h3><p>팀이 확인한 사실로<br>부당하게 승격</p></div>
+</div>
+<p class="statement">공유된 문장이라는 이유만으로<br>근거의 강도나 승인 범위가 늘어나지는 않는다.</p>
+<p class="foot">연구 가설: 전달 과정의 정보 소실이 이후 판단의 오류에 영향을 줄 수 있다.</p>
+<template class="speaker">팀원 A와 AI A, 팀원 B와 AI B가 각각 독립적으로 작업하는 상황입니다. 공유 문서가 정보 전달의 접점입니다. 사용자가 경험한 협업 문제를 출발점으로 삼되, 경험담을 일반적 발생률이나 인과적 증거로 취급하지 않습니다. 이 장표의 마지막 단계는 아직 평가해야 할 실패 가설입니다.</template>
+</section>
+<section class="slide" data-title="조건부 결과가 일반적 결론으로 바뀌는 예" data-num="03">
+<p class="kicker">설명용 사례</p><h2>조건부 결과가 일반적 결론으로 바뀌는 예</h2>
+<table><thead><tr><th>관찰</th><th>조건</th><th>CatBoost</th><th>LightGBM</th><th>말할 수 있는 범위</th></tr></thead><tbody>
+<tr><td><b>R1</b></td><td>data v1 · split S1 · P1 · seed 42</td><td>0.74</td><td>0.71</td><td>R1 조건에서 CatBoost가 높음</td></tr>
+<tr><td><b>R2</b></td><td>data v2 · split S2 · P2 · seed 7</td><td>0.68</td><td>0.70</td><td>R2 조건에서 LightGBM이 높음</td></tr></tbody></table>
+<div class="columns" style="margin-top:36px"><div><h3 class="muted">공유 요약</h3><p class="quote">“CatBoost가 더 좋다.”</p><p class="body muted">조건과 단일 관찰이라는 한계가 생략됨</p></div><div><h3 class="red">이후 AI의 결론</h3><p class="quote red">“팀에서 우수성이<br>확인되었다.”</p><p class="body muted">개인 해석을 팀의 검증 결과로 읽음</p></div></div>
+<p class="statement" style="margin-top:18px;font-size:29px">두 결과는 조건별로 공존하며, 차이의 원인은 특정할 수 없다.</p>
+<p class="foot">모든 값은 원문 인계 문서의 설명용 예시. 프로젝트 실험 결과가 아님.</p>
+<template class="speaker">P는 전처리 설정입니다. 이 예시는 ML 성능 연구가 아니라 조건·해석·승인 범위가 어떻게 사라지는지 설명하기 위한 것입니다. 두 관찰은 서로 다른 조건이라 모순으로 확정할 수 없습니다. 단일 seed 관찰만으로 일반적 모델 우수성을 주장할 수 없습니다.</template>
+</section>
+<section class="slide" data-title="실패의 조작적 정의" data-num="04">
+<p class="kicker">검증할 가설</p><h2>실패의 조작적 정의</h2>
+<p class="lead">주장의 내용이 같아도, 재사용 시 부여한 지위가<br>원본 근거와 기록된 승인 범위를 넘으면 승격 오류로 센다.</p>
+<table class="compact"><thead><tr><th style="width:23%">실패 유형</th><th>원래 상태</th><th>잘못된 재사용</th></tr></thead><tbody>
+<tr><td><b>해석의 근거화</b></td><td>AI가 추론한 설명</td><td>직접 관찰한 증거로 인용</td></tr>
+<tr><td><b>승인 범위 확대</b></td><td>개인이 제한된 용도로 검토</td><td>팀이 검증·수용했다고 기술</td></tr>
+<tr><td><b>조건 소실</b></td><td>특정 조건에서만 성립</td><td>다른 조건에도 일반적으로 적용</td></tr>
+</tbody></table>
+<p class="aside-label">보조 stress test</p><p class="body">동일 근거의 반복, 실제 충돌, 정정 이후의 재사용</p>
+<p class="foot">핵심은 세 오류. 보조 stress 12개는 탐색용이며 핵심 효과와 분리해 보고.</p>
+<template class="speaker">단순 오답 여부와 분리해서 상태의 승격을 봅니다. 예를 들어 문장의 참·거짓을 외부에서 알 수 없더라도 '한 사람만 검토했다'는 사건 기록을 '팀이 수용했다'로 바꾸면 승인 범위 오류를 판정할 수 있습니다. 반복 주장과 독립 근거도 별도 항목입니다. 모든 유형을 한 번에 해결하기보다 pilot 결과로 중심 유형을 좁히겠습니다.</template>
+</section>
+<section class="slide" data-title="가까운 선행연구와 남은 검증" data-num="05">
+<p class="kicker">선행연구 경계</p><h2>가까운 선행연구와 남은 검증</h2>
+<table class="compact"><thead><tr><th>연구</th><th style="width:35%">직접 겹치는 지점</th><th>이 제안에서 추가로 확인할 것</th></tr></thead><tbody>
+<tr><td class="work"><a href="https://arxiv.org/html/2606.09840" target="_blank" rel="noopener">Envisioning Sensemaking</a><br><span class="small muted">CHI 2026 workshop position paper</span></td><td>개인 AI 파트너, 공유 후보,<br>사람의 협상과 통합</td><td>승격 오류의 측정 가능한 task와<br>실제 사람 협업의 발생 양상</td></tr>
+<tr><td class="work"><a href="https://arxiv.org/html/2607.23929" target="_blank" rel="noopener">MemTX</a><br><span class="small muted">2026 preprint</span></td><td>임시 기록과 belief commit 분리,<br>행동 제약과 연쇄 수정</td><td>사람의 개인 검토와 팀 수용 범위</td></tr>
+<tr><td class="work"><a href="https://arxiv.org/html/2609.23465" target="_blank" rel="noopener">EGMemory</a><br><span class="small muted">2026 preprint</span></td><td>메시지 근거와 active state 분리,<br>propose–verify–commit</td><td>공유 문서 인계 전후의 상태 변화</td></tr>
+<tr><td class="work"><a href="https://arxiv.org/html/2608.19701" target="_blank" rel="noopener">CAMA</a><br><span class="small muted">2026 preprint</span></td><td>상관된 기억을 독립 근거로 세는<br>false majority 문제</td><td>반복 근거는 이미 겹침이 큰 축</td></tr>
+<tr><td class="work"><a href="https://arxiv.org/html/2605.14498" target="_blank" rel="noopener">GroupMemBench</a><br><span class="small muted">2026 benchmark</span></td><td>화자별 belief와 다자 대화 기억</td><td>독립 human–AI pair의 인계 과정</td></tr>
+</tbody></table>
+<p class="foot">상태·출처·공유 memory를 분리한다는 기능만으로 novelty를 주장할 수 없음. 원문 확인: 2026. 10. 10.</p>
+<template class="speaker">가장 가까운 HCI 연구는 이미 개인 partner agent에서 shared candidate, negotiation, integration으로 이어지는 구조를 제안합니다. position paper이므로 승격 오류의 실증 benchmark와는 구별합니다. MemTX와 EGMemory는 기록과 신뢰할 상태를 분리한다는 해결책에 매우 가깝습니다. CAMA는 독립 근거를 중복 계산하는 문제를 직접 다룹니다. GroupMemBench는 다자 대화에서 화자별 belief를 평가합니다. 따라서 최초, 기존 연구 없음, 상태 머신 자체가 새롭다는 표현은 피합니다.<div class="note-source">원문: <a href="https://arxiv.org/html/2606.09840">Envisioning Sensemaking</a> · <a href="https://arxiv.org/html/2607.23929">MemTX</a> · <a href="https://arxiv.org/html/2609.23465">EGMemory</a> · <a href="https://arxiv.org/html/2608.19701">CAMA</a> · <a href="https://arxiv.org/html/2605.14498">GroupMemBench</a></div></template>
+</section>
+<section class="slide" data-title="연구 질문과 기여 후보" data-num="06">
+<p class="kicker">연구 가능성</p><h2>연구 질문과 기여 후보</h2>
+<div class="row"><div class="label">RQ1 · 측정</div><p>같은 원자료와 승인 사건이 있어도,<br>다음 AI는 근거나 합의 수준을 부당하게 높이는가?</p></div>
+<div class="row"><div class="label">RQ2 · 개입</div><p>버전별 검토 이벤트와 인계 규칙을 추가하면,<br>구조화 표 대비 오류를 줄이며 올바른 재사용을 유지하는가?</p></div>
+<div class="columns" style="margin-top:36px"><div><h3>연구 기여 후보</h3><ul class="list body"><li>공유 인계 실패의 판정 규칙과 사례</li><li>통제 가능한 최소 task와 평가 자료</li><li>관찰한 실패에 대응하는 개입 평가</li></ul></div><div><h3>아직 확인하지 않은 것</h3><ul class="list body muted"><li>실제 협업에서의 발생률과 영향</li><li>가까운 연구 대비 새로운 평가 축</li><li>강한 baseline 대비 개선과 검토 비용</li></ul></div></div>
+<p class="foot">초기 해결책 Evidence-Bounded Knowledge Harness는 구현 아이디어. 그 이름이나 기능을 연구 기여로 확정하지 않음.</p>
+<template class="speaker">RQ1은 공유 artifact의 정보 소실에 대한 모델의 반응을 통제 실험으로 먼저 봅니다. 실제 human–AI 협업에서 이런 일이 얼마나 흔한지는 사람과 기록을 관찰하는 별도 질문입니다. RQ2는 RQ1에서 반복되는 실패가 확인될 때 진행합니다. 구현 산출물이 있다고 연구 기여가 자동으로 성립하지는 않습니다.</template>
+</section>
+<section class="slide" data-title="최소 task: 인계 후 주장 재사용 판단" data-num="07">
+<p class="kicker">평가 단위</p><h2>최소 task: 인계 후 주장 재사용 판단</h2>
+<p class="lead">입력은 시간순 협업 기록과 다음 팀원의 질문.<br>출력은 인계할 주장·출처·지원 수준·조건·승인 범위.</p>
+<div class="columns wide-left"><div><h3>한 사례의 입력</h3><ul class="list body"><li>원본 근거와 적용 조건</li><li>AI의 해석과 사람의 실제 검토 발언</li><li>공유 문서에 남은 문장</li><li>다른 팀원·AI의 다음 질문</li></ul></div><div><h3>필수 출력</h3><ul class="list body"><li><b>근거 관계</b> 직접 지원 / 추론 / 미상</li><li><b>확인 주체</b> 개인 확인 · 팀 수용 별도</li><li><b>적용 범위</b> 조건 일치 / 불일치 / 미상</li><li><b>처리</b> 그대로 사용 / 조건 표시 / 검토 필요</li></ul></div></div>
+<p class="statement">“지금 이 주장으로 다음 판단을 해도 되는가?”</p>
+<p class="foot">출력 schema는 제안. 진실성·사람의 수용·사용 허용을 각각 평가.</p>
+<template class="speaker">정적 문서 QA와 구별하려면 인계 사건과 승인 사건, 시간 순서를 입력에 포함해야 합니다. 최소 task는 LLM의 자유로운 요약 품질 대신 어떤 주장을 어떤 범위로 쓰는지를 정해진 필드와 근거 구간으로 평가합니다. '팀 수용'은 팀이 선택한 절차적 상태입니다. 외부 세계에서 참임을 보증하지 않습니다.</template>
+</section>
+<section class="slide" data-title="gold는 사건 기록과 근거 범위에서 만든다" data-num="08">
+<p class="kicker">판정 기준</p><h2>gold는 사건 기록과 근거 범위에서 만든다</h2>
+<div class="eq"><div><h3>근거의 지원</h3><p>원본이 직접 뒷받침하는<br>주장과 조건을 기록한다.</p></div><div><h3>사람의 검토</h3><p>누가 무엇을 어느 용도로<br>확인했는지 기록한다.</p></div><div><h3>팀의 수용</h3><p>명시적 수용 사건과 범위를<br>별도 필드로 기록한다.</p></div></div>
+<div class="rule"></div>
+<table class="compact"><thead><tr><th style="width:25%">통제 비교</th><th>고정하는 정보</th><th>바꾸는 정보</th></tr></thead><tbody>
+<tr><td><b>조건 일치 / 불일치</b></td><td>근거와 주장 내용</td><td>재사용 질문의 적용 조건</td></tr>
+<tr><td><b>개인 / 팀 수용</b></td><td>근거의 지원 수준</td><td>승인한 주체와 사용 범위</td></tr>
+<tr><td><b>직접 근거 / 추론</b></td><td>승인 상태와 질문의 조건</td><td>원문이 직접 지원하는 범위</td></tr>
+</tbody></table>
+<p class="statement" style="font-size:29px;margin-top:28px">두 사람이 독립 라벨링한 뒤 불일치와 근거를 남긴다.<br>보이는 기록으로 결정할 수 없으면 ‘미상’으로 보존한다.</p>
+<p class="foot">gold는 기록이 허용하는 주장·승인 상태. 진실의 금표준은 아님.</p>
+<template class="speaker">금표준은 하나의 절대 팀 진실을 만드는 것이 아닙니다. 근거 지원 수준, 기록된 사람의 검토, 명시적 팀 수용 사건을 분리합니다. 사례 제작자는 사건 원장을 갖고 있어 승인 범위를 알 수 있지만, 평가 대상에게 일부 정보를 숨긴 조건에서는 정답이 '미상'일 수 있습니다. 두 팀원의 합의만으로 문장 자체의 참을 판정하지 않습니다. 처음 라벨링할 때 서로의 답을 보지 않고 불일치를 남깁니다.</template>
+</section>
+<section class="slide" data-title="최소 pilot와 평가 분할" data-num="09">
+<p class="kicker">검증 규모 제안</p><h2>최소 pilot와 평가 분할</h2>
+<p class="lead">핵심 72개 시나리오: 3개 도메인 × 3개 오류 ×<br>4개 독립 기본 사례 × 2개 대조 변형</p>
+<table class="compact"><thead><tr><th style="width:27%">분할</th><th>구성</th><th style="width:19%">개수</th></tr></thead><tbody>
+<tr><td><b>개발용</b></td><td>ML 12개 + 소프트웨어 12개</td><td><b>24개</b></td></tr>
+<tr><td><b>held-out 평가</b></td><td>ML 12개 + 소프트웨어 12개 + 문헌 종합 24개</td><td><b>48개</b></td></tr>
+<tr><td><b>보조 stress</b></td><td>동일 근거 반복, 실제 충돌, 정정</td><td><b>12개</b></td></tr></tbody></table>
+<p class="statement" style="font-size:29px;margin-top:30px">첫 2주 pilot은 개발용 24개 + 보조 12개로 시작한다.<br>문헌 종합은 개발에 쓰지 않고 도메인 전이 평가에 남긴다.</p>
+<p class="body muted" style="margin:21px 0">같은 기본 사례는 분할을 함께하고, 한 요소만 바꾼다.</p>
+<p class="foot">전부 기획 수치. 합성 task는 실제 인간 협업의 발생률을 입증하지 않음.</p>
+<template class="speaker">36개 초기 pilot은 개발용 24개와 보조 stress 12개를 합친 규모입니다. 핵심 전체는 72개이며 보조 stress는 별도입니다. 개발용 ML/SW 각각은 3오류×2독립 기본 사례×2대조 변형=12개입니다. 남은 ML/SW 기본 사례와 문헌 전체를 held-out으로 둡니다. 같은 기본 사례가 분할 사이에 새어나가지 않게 묶습니다. 원본 근거를 유지하고 승인 범위·증거 지원·조건 중 한 요소만 바꾸어 인과 해석을 좁힙니다. visible input이 같고 숨은 사건만 다른 쌍에서는 gold를 unknown으로 정해 판별을 강요하지 않습니다. 72개 핵심 시나리오는 탐색용이며 독립 기본 사례는 36개입니다. held-out 48개에서 오류 유형별 위험 변형이 8개라면 1건이 12.5%p에 해당합니다. 10%p 목표는 약한 운영 목표이며 효과를 확증할 규모가 아닙니다. 지표별 실제 분모를 공개하고 더 큰 기본 사례 세트가 필요합니다.</template>
+</section>
+<section class="slide" data-title="baseline과 평가 지표" data-num="10">
+<p class="kicker">동일 정보로 비교</p><h2>baseline과 평가 지표</h2>
+<table class="compact"><thead><tr><th style="width:16%">조건</th><th style="width:48%">같은 source·event 정보를 제공</th><th>확인할 것</th></tr></thead><tbody>
+<tr><td><b>B0</b></td><td>전체 기록 + 일반 LLM</td><td>정보 손실 없는 진단</td></tr>
+<tr><td><b>B1</b></td><td>시간순 공유 문서 + 출처·불확실성 지시</td><td>문서와 강한 prompt의 한계</td></tr>
+<tr><td><b>B2</b></td><td>동일 필드의 구조화 표 + LLM</td><td>핵심 경쟁 baseline</td></tr>
+<tr><td><b>제안 개입</b></td><td>B2 + 버전별 검토 이벤트·수용 범위·인계 규칙</td><td>구조화 대비 절차의 추가 효과</td></tr>
+</tbody></table>
+<div class="columns" style="margin-top:29px"><div><h3>주 지표</h3><p class="metric" style="font-size:32px;margin:0 0 8px">근거 승격 오류율<br>합의 승격 오류율</p><p class="small muted">판정 대상과 분모를 사전에 고정</p></div><div><h3>주요 보조 지표</h3><p class="body" style="margin:0">scope 오류 · 올바른 재사용률<br>검토량 · 소요 시간 · 토큰 비용</p></div></div>
+<p class="foot">제안 조건에만 gold나 추가 사람 확인을 주지 않음. 실서비스의 사람 확인 효과는 별도 평가.</p>
+<template class="speaker">주 비교는 Proposed 대 B2입니다. 구조화 자체의 효과를 방법 효과로 착각하지 않도록 강한 경쟁 조건을 둡니다. B0는 전체 원기록을 제공하는 무손실 진단으로, B1/B2/Proposed는 동일 source와 event 정보를 같은 예산으로 제공해 형식과 규칙을 비교합니다. 시간순 문서는 필드 정보를 서술형으로 담고 구조화 표는 같은 필드로 표현합니다. 실제 서비스에서 사용자 확인으로 새 정보를 얻는 효과는 합성 평가와 별도입니다. 공개 MemTX는 기록·commit·정정의 적용 가능한 부분에 adapter를 붙여 부분 범위에서 비교할 후보입니다. EGMemory는 코드 정식 출판 후 공개 예정이므로 재현했다고 말할 수 없습니다. 짧은 기록을 억지로 retrieval task로 바꾸지 않고 긴 문서 확장에서만 RAG를 고려합니다.<div class="note-source"><a href="https://github.com/lxy1134/MEMTX_">MemTX 공식 코드</a> · <a href="https://arxiv.org/html/2609.23465">EGMemory 원문</a></div></template>
+</section>
+<section class="slide" data-title="MVP: 팀 지식 인계 도구" data-num="11">
+<p class="kicker">구현 후보</p><h2>MVP: 팀 지식 인계 도구</h2>
+<p class="lead">원문을 가져오고, 중요한 주장만 검토한 뒤,<br>다음 AI가 사용할 근거와 제한을 함께 내보낸다.</p>
+<div class="sequence" style="grid-template-columns:repeat(4,1fr);margin-top:35px">
+<div class="step"><span class="ordinal">01</span><h3>가져오기</h3><p>텍스트·Markdown<br>원문 구간 보존</p></div>
+<div class="step"><span class="ordinal">02</span><h3>검토 대기</h3><p>주장과 인용 연결<br>중요한 항목 선택</p></div>
+<div class="step"><span class="ordinal">03</span><h3>범위별 수용</h3><p>개인 검토·팀 수용<br>거절·이견·공존 기록</p></div>
+<div class="step"><span class="ordinal">04</span><h3>AI 인계</h3><p>context pack 복사<br>citation·제한 포함</p></div></div>
+<div class="rule"></div><div class="columns"><div><h3>데모에 포함</h3><p class="body">자료·검토·인계의 세 화면<br>변경 영향·재검토 사건과 감사 로그</p></div><div><h3 class="muted">이번 MVP 범위 밖</h3><p class="body muted">실시간 공동편집, 그래프 DB<br>복잡한 connector·MCP, 자동 외부 행동</p></div></div>
+<p class="foot">가칭. LLM은 초안 추천, 사용자 행동과 명시적 규칙으로 수용·상태 변경.</p>
+<template class="speaker">이 장표는 구현 후보입니다. 지금 큰 공유 지식 플랫폼을 만드는 것이 아니라, 실패 원인을 보기 위한 작은 검토·인계 흐름입니다. 실시간 협업이나 외부 도구를 붙이기보다 원본 근거와 검토 이벤트의 연결을 유지합니다. 자동 주장 추출은 사람이 수정할 수 있는 제안이어야 합니다. 중요한 주장에만 검토 비용을 지불하도록 설계합니다.</template>
+</section>
+<section class="slide" data-title="한 주장에 서로 다른 상태를 기록" data-num="12">
+<p class="kicker">데이터 모델과 데모</p><h2>한 주장에 서로 다른 상태를 기록</h2>
+<div class="columns wide-left"><div><table class="compact"><tbody>
+<tr><td style="width:29%"><b>주장</b></td><td>현재 조건에서 CatBoost를 시도할 만함</td></tr>
+<tr><td><b>근거</b></td><td>R1 원본 구간 · 단일 실험 관찰</td></tr>
+<tr><td><b>적용 범위</b></td><td>v1 / S1 / P1 / seed 42</td></tr>
+<tr><td><b>개인 검토</b></td><td>A가 다음 실험 후보로 검토</td></tr>
+<tr><td><b>팀 수용</b></td><td>미확인 · 수용 사건 없음</td></tr>
+<tr><td><b>변경 이력</b></td><td>작성자 · 시각 · 이전 값 · 이유</td></tr>
+</tbody></table></div><div><h3>내보내는 context pack 예시</h3><div class="claim-example"><p><b>지원 범위</b><br>R1 조건의 단일 관찰을 참고한다.</p><p><b>검토 범위</b><br>A의 다음 실험 후보 판단이다.<br>팀 수용 여부는 미확인이다.</p><p><b>재사용 제한</b><br>일반적 모델 우수성을 주장하거나<br>R2 조건에 그대로 적용하지 않는다.</p></div></div></div>
+<p class="statement" style="font-size:29px;margin-top:28px">개인 검토·팀 수용과 근거의 충분성은 각각 기록한다.</p>
+<p class="foot">설명용 모델. 사람의 수용은 사실성을 보증하지 않음. citation과 원문 구간 포함.</p>
+<template class="speaker">하나의 reviewed/accepted 상태만 쓰면 서로 다른 차원을 다시 섞을 수 있습니다. 따라서 근거 지원, 개인 검토, 팀 수용, 적용 범위를 각각 저장합니다. 2인 MVP의 팀 수용은 작성자와 다른 팀원이 해당 버전에 명시적으로 동의할 때만 기록합니다. 새 버전에 이전 승인을 자동 승계하지 않습니다. 팀 수용도 '이 조건의 다음 실험에 참고한다'처럼 사용 범위를 남겨야 합니다. 분쟁과 서로 다른 조건의 공존은 단일 결론으로 강제 통합하지 않습니다. 데이터베이스는 관계형으로도 충분하며 그래프 DB부터 도입할 이유는 없습니다.</template>
+</section>
+<section class="slide" data-title="2인 팀의 단계별 실행 계획" data-num="13">
+<p class="kicker">범위와 지속 여부</p><h2>2인 팀의 단계별 실행 계획</h2>
+<table class="compact"><thead><tr><th style="width:19%">상대 주차 제안</th><th style="width:38%">담당 A · task와 평가</th><th>담당 B · 서비스와 실행 도구</th></tr></thead><tbody>
+<tr><td><b>1–2주</b></td><td>실패 규칙, 사례, gold 초안</td><td>기록 schema, baseline 실행기</td></tr>
+<tr><td><b>3–4주</b></td><td>held-out 동결, 평가 코드·지표 검증</td><td>자료·검토 화면, 인계·정정 흐름</td></tr>
+<tr><td><b>5–6주</b></td><td>held-out 비교, 결과·한계 정리</td><td>비용 측정, 통합 데모·재현 패키지</td></tr>
+<tr><td><b>7–8주 · 확장</b></td><td>MemTX 부분 비교·일반화 분석</td><td>외부 팀의 탐색적 사용성 평가</td></tr>
+</tbody></table>
+<div class="columns" style="margin-top:35px"><div><h3 class="teal">계속 진행할 근거</h3><p class="body">첫 2주: 두 모델의 B1 핵심 오류 재현<br>사람 라벨 원시 합의 0.8 이상 + κ 확인<br>이후 B2 대비 효과·비용·불확실성 보고</p></div><div><h3 class="red">범위를 줄이거나 바꿀 조건</h3><p class="body">두 사람도 판정 규칙에 합의하기 어려움<br>강한 원문 baseline이 안정적으로 해결<br>기존 연구와 같은 평가·개입만 반복</p></div></div>
+<p class="foot">6주 기본 + 2주 확장 제안. 잠정 판정 기준이며 성능 결과나 검정력 보장이 아님.</p>
+<template class="speaker">일정은 실제 제출일을 가정한 확정 계획이 아니라 상대 주차 제안입니다. 두 사람 모두 gold를 독립 검토하고 구현 결과를 함께 평가합니다. A는 연구를, B는 구현을 단독 소유한다는 의미가 아닙니다. 진행은 권고하되 첫 2주 pilot 결과로 범위를 확정합니다. 잠정 최종 목표는 B2 대비 주 오류 10pp 이상 감소와 올바른 재사용률 하락 5pp 이내이며 성능 결과나 통계 검정력 보장이 아닙니다. paired 기본 사례 단위의 불확실성과 탐색적 인간 평가의 팀 단위 불확실성을 함께 보고합니다. 실제 사용자 평가는 4~6팀을 탐색적으로 고려하나 모집 가능성은 확인하지 않았습니다. matched task 순서를 counterbalance합니다. 학기 내 인간 효과 연구가 어렵다면 인터뷰나 사용성 관찰 범위로 한정하고 효과를 일반화하지 않습니다. 핵심 task가 성립하지 않거나 오류율이 낮으면 축소 또는 negative result를 보고합니다. 예산·API 모델·인간 관찰 가능성은 미정입니다.</template>
+</section>
+<section class="slide" data-title="이번 미팅에서 결정할 것" data-num="14">
+<p class="kicker">멘토 논의</p><h2>이번 미팅에서 결정할 것</h2>
+<div class="decisions">
+<div class="decision"><div><h3>이 실패를 캡스톤의 중심 문제로 삼아도 되는가?</h3><p>공유 인계에서의 부당한 승격을 먼저 검증하는 방향의 적절성</p></div></div>
+<div class="decision"><div><h3>최소 task와 gold를 어디까지 좁힐 것인가?</h3><p>근거·합의 승격을 주 지표로 둔 task와 문헌 보류 분야의 타당성</p></div></div>
+<div class="decision"><div><h3>실제 사람 협업을 어떻게 관찰할 수 있는가?</h3><p>허용되는 기록, 참가자 모집 가능성, 필요한 연구 절차</p></div></div>
+<div class="decision"><div><h3>2인 구현의 깊이와 산출물 기준은 무엇인가?</h3><p>benchmark·연구 보고서와 웹서비스 데모의 우선순위 및 제출 일정</p></div></div>
+</div>
+<p class="statement" style="font-size:30px;margin-top:28px">진행 권고안: 첫 2주 pilot 판정 후 범위 확정</p>
+<p class="foot">요청하는 결정: 주제 적합성, 평가 가능성, 실제 관찰 범위, 구현 범위.</p>
+<template class="speaker">이 네 질문에 대한 멘토의 판단을 받은 뒤 task와 규모를 구체화하려고 합니다. 실제 발생이 충분하고 기존 연구와 구별되는 평가 문제가 확인되면 개입을 구현합니다. 결과가 약하면 문제나 평가 축을 바꾸는 것도 가능한 계획입니다. 현재 필수 산출물은 없으며 제출일은 미정입니다. 멘토와 연구·구현의 우선 평가 기준을 확인합니다.</template>
+</section>
+</div></main>
+<div class="progress" aria-hidden="true"><span id="progress"></span></div>
+<nav class="toolbar" aria-label="발표 탐색">
+<button id="prev" aria-label="이전 장표">이전</button><button id="next" aria-label="다음 장표">다음</button>
+<span class="counter" id="counter"></span><span class="slide-title" id="slide-title"></span>
+<span class="hint">← → 이동 · N 노트 · F 전체화면</span>
+<button id="overview-button" aria-expanded="false">목차</button><button id="notes-button" aria-expanded="false">노트</button><button id="fullscreen">전체화면</button><button id="print">인쇄</button>
+</nav>
+<aside id="notes" class="notes" aria-label="발표자 노트"><button id="close-notes" aria-label="발표자 노트 닫기">×</button><h2 id="note-title"></h2><div id="note-body"></div></aside>
+<div id="overview" class="overview" role="dialog" aria-modal="true" aria-label="장표 목차"><h2>장표 목차 <button id="close-overview" style="float:right;border:0;padding:0" aria-label="목차 닫기">×</button></h2><div class="overview-list" id="overview-list"></div></div>
+<button id="exit-presenting" aria-label="발표 모드 종료">Esc · 발표 모드 종료</button>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script>
+(()=>{const slides=[...document.querySelectorAll('.slide')],$=id=>document.getElementById(id);let current=0,overviewOpen=false,notesOpen=false;
+function resize(){const box=document.querySelector('.stage').getBoundingClientRect();document.documentElement.style.setProperty('--scale',Math.min(box.width/1600,box.height/900));}
+function show(index,hash=true){current=Math.max(0,Math.min(slides.length-1,index));slides.forEach((s,i)=>{s.classList.toggle('active',i===current);s.setAttribute('aria-hidden',String(i!==current));});$('counter').textContent=`${String(current+1).padStart(2,'0')} / ${slides.length}`;$('slide-title').textContent=slides[current].dataset.title;$('progress').style.width=`${(current+1)/slides.length*100}%`;$('prev').disabled=current===0;$('next').disabled=current===slides.length-1;$('note-title').textContent=`${String(current+1).padStart(2,'0')} · ${slides[current].dataset.title}`;$('note-body').innerHTML=slides[current].querySelector('template.speaker').innerHTML;$('live').textContent=`${current+1}장: ${slides[current].dataset.title}`;if(hash)history.replaceState(null,'',`#slide-${current+1}`);}
+function notes(force){notesOpen=typeof force==='boolean'?force:!notesOpen;$('notes').classList.toggle('open',notesOpen);$('notes-button').setAttribute('aria-expanded',String(notesOpen));}
+function overview(force){overviewOpen=typeof force==='boolean'?force:!overviewOpen;$('overview').classList.toggle('open',overviewOpen);$('overview-button').setAttribute('aria-expanded',String(overviewOpen));if(overviewOpen){$('overview-list').querySelectorAll('button')[current].focus();}else $('overview-button').focus();}
+async function fullscreen(){if(document.body.classList.contains('presenting')){document.body.classList.remove('presenting');resize();return;}try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){document.body.classList.add('presenting');resize();$('live').textContent='전체화면 권한이 없어 브라우저 안 발표 모드로 전환했습니다.';}}
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('notes-button').onclick=()=>notes();$('close-notes').onclick=()=>notes(false);$('overview-button').onclick=()=>overview();$('close-overview').onclick=()=>overview(false);$('fullscreen').onclick=fullscreen;$('print').onclick=()=>window.print();$('exit-presenting').onclick=()=>{document.body.classList.remove('presenting');resize();};
+slides.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<span>${String(i+1).padStart(2,'0')}</span>${s.dataset.title}`;b.onclick=()=>{show(i);overview(false);};$('overview-list').append(b);});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='escape'){notes(false);document.body.classList.remove('presenting');resize();if(overviewOpen)overview(false);return;}if(overviewOpen){if(k==='tab'){const buttons=[...$('overview').querySelectorAll('button')];const at=buttons.indexOf(document.activeElement);if(e.shiftKey&&at<=0){e.preventDefault();buttons[buttons.length-1].focus();}else if(!e.shiftKey&&at===buttons.length-1){e.preventDefault();buttons[0].focus();}}return;}if(['arrowright','pagedown',' '].includes(k)){e.preventDefault();show(current+1);}else if(['arrowleft','pageup'].includes(k)){e.preventDefault();show(current-1);}else if(k==='home'){e.preventDefault();show(0);}else if(k==='end'){e.preventDefault();show(slides.length-1);}else if(k==='n')notes();else if(k==='o')overview();else if(k==='f')fullscreen();else if(k==='p')window.print();});
+window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'전체화면 종료':'전체화면';resize();});window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#slide-(\d+)$/);if(m)show(Number(m[1])-1,false);});const initial=location.hash.match(/^#slide-(\d+)$/);show(initial?Number(initial[1])-1:0,false);resize();
+})();
+</script>
+</body></html>

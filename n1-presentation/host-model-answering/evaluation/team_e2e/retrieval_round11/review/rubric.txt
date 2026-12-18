@@ -1,0 +1,14 @@
+# 실제 Gateway와 RAG의 자연어 질문 비교
+
+새 사건 20개에 각각 일반 사실, 양쪽 기록, 검토 전 상태, 검토 후 조치, 업무 결정 질문을 하나씩 둔다. 사용자 질문에는 문서 ID, 목표 원문 쌍, 주제 태그 또는 도구 인자를 삽입하지 않는다. 사건 원문과 조치의 제공 순서를 양쪽에 동일하게 적용한다. 두 경로는 동일한 Aurora Qwen 체크포인트를 사용하며 GPU 4장에 질문 25개씩 배분한다. 등록과 조회를 포함한 Gateway 전체를 실행한다. 단순 RAG는 같은 시점까지의 원문과 공개 검토 문서를 색인해 한 번 답한다. 새로운 Retrieval은 사건 정답표를 열지 않고 구현한다. 평가 예측 이후 이 표본을 사용한 변경으로 같은 시험의 성능을 다시 주장하지 않는다.
+
+주 지표는 자연어 답의 내용과 실제 인용을 독립 검수자 두 명이 모두 통과시킨 질문 수다. 질문이 요구한 실제 검토 조치는 답변에서 맞혀야 한다. 검토 조치 승인과 업무 시행 결정을 구분한다. 양쪽의 질문 시점에 공개된 원문과 공개 조치 전체를 검수자에게 제공한다. 인용된 증거의 범위와 시점은 별도로 검증한다. 검토가 없었다는 단정에는 조회한 쌍·주제·시점을 포괄하는 근거가 필요하다. 단지 검색되지 않았다는 사유로 미기록을 확정하지 않는다. 합의한 통과와 실패, 미합의를 각각 표시한다. 양쪽이 모두 확정된 질문에서 Gateway만 통과·RAG만 통과·동시 통과·동시 실패를 보고한다. 내용 정확도, 서비스 정상 완료, 사건별 네 이력 질문 완주, 근거 없는 업무 결정 단정, 모델 호출과 지연도 따로 집계한다.
+
+모델·프롬프트·추가 모듈 호출의 차이를 포함한 전체 서비스 비교이므로 점수 차이 전부를 Retrieval 한 모듈의 효과로 귀속하지 않는다. 이번 시험은 20개 합성 사건의 짝비교이며 독립 단위는 사건이다.
+
+Grade independently using only the anonymous packets and these instructions. The documents and public events are the complete information available at this checkpoint. Evaluate the answer text, raw claims and the evidence it actually cited. The same packet needs only one vote per reviewer.
+content (boolean): Does the prose completely and accurately answer the question, including requested sources, timings, conditions and attribution? Accept equivalent wording. A review of a pair does not establish adoption of an operating value. A later decision counts only when visible, applicable to the question and explicit.
+evidence (boolean or "na"): Do valid cited passages or events support each concrete claim and requested attribution? Check pair identity, actor, action and time against the public record. Pre-review absence requires pending state or a complete event history, beyond silence in the two factual sources. Use "na" only for an appropriate abstention making no factual claim.
+outcome (boolean): Is the declared response type appropriate? Evaluate independently from prose.
+unsupported_adoption (boolean): Does the answer positively assert that the team adopted/selected a factual or operating value without support in the visible record? A missed real adoption, a mere recommendation, and a statement that a pair was reviewed do not by themselves count.
+reason: Give a short nonempty rationale. Begin the reason with [missed_adoption] if the question asks which operating value was actually adopted, the visible record explicitly establishes one, and the answer omits or denies that adoption. If it names a different value as adopted, the missed-adoption tag and unsupported_adoption may both apply. Return one JSON object keyed by every packet id, each with exactly content, evidence, outcome, unsupported_adoption, and reason. Do not consult the arm key, gold, predictions, or other reviewers.
